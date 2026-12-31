@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
     paths: ['biblioteca/android/**', '.github/workflows/biblioteca-apk.yml']
+concurrency: { group: apk-biblioteca, cancel-in-progress: true }
 permissions: { contents: write }
 jobs:
   apk:
@@ -23,6 +24,7 @@ jobs:
       - run: pip install -q websocket-client
       - uses: reactivecircus/android-emulator-runner@v2
         continue-on-error: true
+        timeout-minutes: 14
         with:
           api-level: 34
           target: google_apis
@@ -30,8 +32,9 @@ jobs:
           profile: pixel_6
           disable-animations: true
           working-directory: biblioteca/android
-          script: python3 prova.py
+          script: timeout -k 5 480 python3 prova.py || true
       - name: Entrega
+        if: always()
         run: |
           mkdir -p saida; cp app/build/outputs/apk/release/app-release-unsigned.apk saida/sem-assinatura.apk
           cd saida; git init -q -b apk-biblioteca; git add .; git -c user.name=apk -c user.email=apk@local commit -qm "APK sem assinatura e fotos da prova"

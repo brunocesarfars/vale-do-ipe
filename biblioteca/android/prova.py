@@ -2,23 +2,26 @@
 import json,subprocess,time,urllib.request,websocket,os
 os.makedirs('saida',exist_ok=True);P='com.brunocesarfars.biblioteca';log=open('saida/prova.txt','w')
 def diz(*a): print(*a,flush=True);print(*a,file=log,flush=True)
-def adb(*a,**k): return subprocess.run(['adb',*a],capture_output=True,**k).stdout
+def adb(*a):
+    try: return subprocess.run(['adb',*a],capture_output=True,timeout=45).stdout
+    except subprocess.TimeoutExpired: diz('PRAZO',a[:3]);return b''
 def sh(c): return adb('shell',c).decode(errors='replace').strip()
 def foto(n): open(f'saida/{n}.png','wb').write(adb('exec-out','screencap','-p'))
-def js(e,ms=40000):
+def js(e,ms=35000):
     pid=sh('pidof '+P).split()[0];adb('forward','tcp:9333',f'localabstract:webview_devtools_remote_{pid}')
-    t=[x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json')) if x['type']=='page'][0]
+    t=[x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json',timeout=15)) if x['type']=='page'][0]
     w=websocket.create_connection(t['webSocketDebuggerUrl'],timeout=ms/1000,suppress_origin=True)
     w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':e,'awaitPromise':True,'returnByValue':True,'userGesture':True}}))
-    while True:
+    fim=time.time()+ms/1000
+    while time.time()<fim:
         r=json.loads(w.recv())
         if r.get('id')==1: w.close();return r['result'].get('result',{}).get('value',r)
 def tenta(n,f):
     try: diz(n,'=>',f())
     except Exception as e: diz(n,'=> ERRO',repr(e)[:300])
-abre=lambda: sh(f'am start -W -n {P}/.Tela')
+abre=lambda: sh(f'am start -n {P}/.Tela')
 toca=lambda s:js(f"(()=>{{const e=document.querySelector(`{s}`);if(!e)return 'nao achei';e.click();return 'ok'}})()")
-diz(adb('install','-r','app/build/outputs/apk/debug/app-debug.apk').decode());adb('logcat','-c')
+diz(subprocess.run(['adb','install','-r','app/build/outputs/apk/debug/app-debug.apk'],capture_output=True,timeout=180).stdout.decode());adb('logcat','-c')
 abre();time.sleep(20);foto('1-abre')
 tenta('ponte',lambda:js("typeof Nativo.entrar+' convite=['+Nativo.convite()+']'"))
 tenta('agente',lambda:js('navigator.userAgent'))
