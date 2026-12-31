@@ -27,9 +27,7 @@ tenta('ponte',lambda:js("typeof Nativo.entrar+' convite=['+Nativo.convite()+']'"
 tenta('agente',lambda:js('navigator.userAgent'))
 tenta('escolhe Bruno',lambda:toca('[data-a=eu][data-v=bruno]'));time.sleep(3);foto('2-conta')
 tenta('entrar',lambda:toca('[data-a=google]'));time.sleep(10);foto('3-google');tenta('foco',lambda:sh('dumpsys window | grep mCurrentFocus'))
-sh('input keyevent 4');time.sleep(5);foto('4-depois-do-google');tenta('mensagem',lambda:js("(document.querySelector('.fc-corpo .erro')||{}).textContent||'sem erro'"))
-if 'biblioteca' not in sh('dumpsys window | grep mCurrentFocus'): abre();time.sleep(4)
-tenta('folha aberta',lambda:js("!!document.querySelector('.fc-corpo')"))
+tenta('mensagem',lambda:js("(document.querySelector('.fc-corpo .erro')||{}).textContent||'sem erro'"))
 sh('input keyevent 4');time.sleep(3);tenta('voltar fecha a folha e fica no app',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'));foto('5-lista')
 tenta('livros',lambda:js("document.querySelectorAll('.livro').length"))
 L="new Promise(ok=>{const a=window.__nativo;window.__nativo=(i,v,e)=>{if(i!=='zz')return a(i,v,e);window.__nativo=a;ok(e?'ERRO '+e:v.length+' letras; '+F(v))};Nativo.ler('zz','%s')})"
@@ -40,7 +38,8 @@ tenta('salvar backup',lambda:toca('[data-a=json]'));time.sleep(4);foto('6-salvar
 if 'biblioteca/' not in sh('dumpsys window | grep mCurrentFocus'): abre();time.sleep(3)
 tenta('adicionar',lambda:toca('[data-a=add]'));time.sleep(1);tenta('ler codigo',lambda:toca('[data-a=camera]'));time.sleep(12);foto('7-codigo');sh('input keyevent 4');time.sleep(3);foto('7b-codigo');abre()
 sh(f'am force-stop {P}');sh('svc wifi disable');sh('svc data disable');time.sleep(5);abre();time.sleep(10);foto('8-sem-internet');tenta('livros sem internet',lambda:js("document.querySelectorAll('.livro').length"))
-sh(f'pm clear {P}');abre();time.sleep(8);foto('9-primeira-vez-sem-internet')
-sh('svc wifi enable');sh('svc data enable');time.sleep(15);tenta('recarregar',lambda:toca('a'));time.sleep(12);foto('10-recarregou')
-tenta('abriu',lambda:js("document.querySelector('h1').textContent"));tenta('escolhe Fran',lambda:toca('[data-a=eu][data-v=fran]'));time.sleep(2);sh('input keyevent 4');time.sleep(2);tenta('voltar depois de recarregar',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'))
-r=adb('logcat','-d').decode(errors='replace').splitlines();diz('--- falhas do aplicativo');[diz(x[:260]) for x in r if ('FATAL' in x or 'Process: '+P in x or 'Uncaught' in x)][:30]
+sh(f'pm clear {P}');time.sleep(3);abre();time.sleep(15);foto('9-primeira-vez-sem-internet');diz('processo',sh('pidof '+P))
+sh('svc wifi enable');sh('svc data enable');time.sleep(20);diz('processo',sh('pidof '+P));foto('9b-internet-voltou')
+tenta('pagina',lambda:js("location.href+' '+document.body.innerText.slice(0,40)"));tenta('recarregar',lambda:toca('a'));time.sleep(15);foto('10-recarregou')
+tenta('abriu',lambda:js("document.querySelector('h1').textContent"));tenta('escolhe Fran',lambda:toca('[data-a=eu][data-v=fran]'));time.sleep(2);sh('input keyevent 4');time.sleep(3);tenta('voltar depois de recarregar',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'))
+r=adb('logcat','-d').decode(errors='replace').splitlines();diz('--- falhas do aplicativo');[diz(x[:260]) for x in r if ('FATAL' in x or 'Process: '+P in x or 'Uncaught' in x or ('Killing' in x and P in x) or ('ANR' in x and P in x))][:30]

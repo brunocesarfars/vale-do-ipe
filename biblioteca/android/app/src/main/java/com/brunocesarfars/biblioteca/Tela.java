@@ -131,7 +131,7 @@ public class Tela extends Activity {
             } catch (Exception e) { responde(id, null, "O Google não deixou entrar (" + e.getMessage() + ")."); }
           }
           @Override public void onError(GetCredentialException e) {
-            responde(id, null, e instanceof GetCredentialCancellationException ? "A escolha da conta foi fechada antes de terminar." : "O Google não deixou entrar (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ").");
+            responde(id, null, e instanceof GetCredentialCancellationException ? "A escolha da conta foi fechada antes de terminar." : e instanceof androidx.credentials.exceptions.NoCredentialException ? "O Android não ofereceu nenhuma conta Google. Confira se há uma conta em Configurações, Contas, e atualize o Google Play Services. (sem credencial)" : "O Google não deixou entrar (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ").");
           }
         });
       });
