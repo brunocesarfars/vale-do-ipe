@@ -1,0 +1,43 @@
+# Conduz o aplicativo num Android emulado e fotografa cada passo.
+import json,subprocess,time,urllib.request,websocket,os
+os.makedirs('saida',exist_ok=True);P='com.brunocesarfars.biblioteca';log=open('saida/prova.txt','w')
+def diz(*a): print(*a,flush=True);print(*a,file=log,flush=True)
+def adb(*a,**k): return subprocess.run(['adb',*a],capture_output=True,**k).stdout
+def sh(c): return adb('shell',c).decode(errors='replace').strip()
+def foto(n): open(f'saida/{n}.png','wb').write(adb('exec-out','screencap','-p'))
+def js(e,ms=40000):
+    pid=sh('pidof '+P).split()[0];adb('forward','tcp:9333',f'localabstract:webview_devtools_remote_{pid}')
+    t=[x for x in json.load(urllib.request.urlopen('http://127.0.0.1:9333/json')) if x['type']=='page'][0]
+    w=websocket.create_connection(t['webSocketDebuggerUrl'],timeout=ms/1000,suppress_origin=True)
+    w.send(json.dumps({'id':1,'method':'Runtime.evaluate','params':{'expression':e,'awaitPromise':True,'returnByValue':True,'userGesture':True}}))
+    while True:
+        r=json.loads(w.recv())
+        if r.get('id')==1: w.close();return r['result'].get('result',{}).get('value',r)
+def tenta(n,f):
+    try: diz(n,'=>',f())
+    except Exception as e: diz(n,'=> ERRO',repr(e)[:300])
+abre=lambda: sh(f'am start -W -n {P}/.Tela')
+toca=lambda s:js(f"(()=>{{const e=document.querySelector(`{s}`);if(!e)return 'nao achei';e.click();return 'ok'}})()")
+diz(adb('install','-r','app/build/outputs/apk/debug/app-debug.apk').decode());adb('logcat','-c')
+abre();time.sleep(20);foto('1-abre')
+tenta('ponte',lambda:js("typeof Nativo.entrar+' convite=['+Nativo.convite()+']'"))
+tenta('agente',lambda:js('navigator.userAgent'))
+tenta('escolhe Bruno',lambda:toca('[data-a=eu][data-v=bruno]'));time.sleep(3);foto('2-conta')
+tenta('entrar',lambda:toca('[data-a=google]'));time.sleep(10);foto('3-google');tenta('foco',lambda:sh('dumpsys window | grep mCurrentFocus'))
+sh('input keyevent 4');time.sleep(5);foto('4-depois-do-google');tenta('mensagem',lambda:js("(document.querySelector('.fc-corpo .erro')||{}).textContent||'sem erro'"))
+if 'biblioteca' not in sh('dumpsys window | grep mCurrentFocus'): abre();time.sleep(4)
+tenta('folha aberta',lambda:js("!!document.querySelector('.fc-corpo')"))
+sh('input keyevent 4');time.sleep(3);tenta('voltar fecha a folha e fica no app',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'));foto('5-lista')
+tenta('livros',lambda:js("document.querySelectorAll('.livro').length"))
+L="new Promise(ok=>{const a=window.__nativo;window.__nativo=(i,v,e)=>{if(i!=='zz')return a(i,v,e);window.__nativo=a;ok(e?'ERRO '+e:v.length+' letras; '+F(v))};Nativo.ler('zz','%s')})"
+tenta('loja desconhecida',lambda:js("(()=>{const F=v=>v.slice(0,50);return "+L%'https://example.com/'+"})()"))
+tenta('Martins Fontes',lambda:js("(()=>{const F=v=>{try{const j=JSON.parse(v);return j.length+' livros, '+j[0].productName+', R$ '+j[0].items[0].sellers[0].commertialOffer.Price}catch(e){return v.slice(0,80)}};return "+L%'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search/manso%20e%20humilde?_from=0&_to=2'+"})()"))
+tenta('Amazon',lambda:js("(()=>{const F=v=>(v.match(/R\\$[^<]{1,12}/g)||[]).slice(0,4).join('|')+' titulo='+(v.match(/<title[^>]*>([^<]*)/)||[])[1];return "+L%'https://www.amazon.com.br/dp/6556894389'+"})()"))
+tenta('salvar backup',lambda:toca('[data-a=json]'));time.sleep(4);foto('6-salvar');tenta('foco',lambda:sh('dumpsys window | grep mCurrentFocus'));sh('input keyevent 4');time.sleep(2)
+if 'biblioteca/' not in sh('dumpsys window | grep mCurrentFocus'): abre();time.sleep(3)
+tenta('adicionar',lambda:toca('[data-a=add]'));time.sleep(1);tenta('ler codigo',lambda:toca('[data-a=camera]'));time.sleep(12);foto('7-codigo');sh('input keyevent 4');time.sleep(3);foto('7b-codigo');abre()
+sh(f'am force-stop {P}');sh('svc wifi disable');sh('svc data disable');time.sleep(5);abre();time.sleep(10);foto('8-sem-internet');tenta('livros sem internet',lambda:js("document.querySelectorAll('.livro').length"))
+sh(f'pm clear {P}');abre();time.sleep(8);foto('9-primeira-vez-sem-internet')
+sh('svc wifi enable');sh('svc data enable');time.sleep(15);tenta('recarregar',lambda:toca('a'));time.sleep(12);foto('10-recarregou')
+tenta('abriu',lambda:js("document.querySelector('h1').textContent"));tenta('escolhe Fran',lambda:toca('[data-a=eu][data-v=fran]'));time.sleep(2);sh('input keyevent 4');time.sleep(2);tenta('voltar depois de recarregar',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'))
+r=adb('logcat','-d').decode(errors='replace').splitlines();diz('--- falhas do aplicativo');[diz(x[:260]) for x in r if ('FATAL' in x or 'Process: '+P in x or 'Uncaught' in x)][:30]

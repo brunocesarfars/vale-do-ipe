@@ -63,6 +63,7 @@ public class Tela extends Activity {
   }
 
   private void cria(Bundle b) {
+    if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.papel));
     WebSettings s = web.getSettings();
@@ -77,6 +78,7 @@ public class Tela extends Activity {
         if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
         return true;
       }
+      @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) { if (u.startsWith(BASE)) caiu = false; }
       @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) semRede(); }
       @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) { if (r.isForMainFrame()) semRede(); }
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { quadro.removeAllViews(); web.destroy(); cria(null); return true; }
