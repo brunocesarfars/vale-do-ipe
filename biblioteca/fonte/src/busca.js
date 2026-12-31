@@ -18,10 +18,31 @@ const candIsbn = i => { const d = isbn10(i), r = []; if (d) r.push({ url: 'https
 const gb = q => tenta(pede('https://www.googleapis.com/books/v1/volumes?country=BR&maxResults=12&q=' + encodeURIComponent(q)));
 const gIsbn = v => ((v.industryIdentifiers || []).map(x => isbn13(x.identifier)).filter(Boolean))[0] || null;
 
+// Catálogo público da Livraria Martins Fontes Paulista: título, autor, páginas, ISBN, capa e preço.
+const MF = 'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search';
+const viaPonte = u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u);
+let mfDireto = true;
+async function mf(resto) {
+  const u = MF + resto; let j = null;
+  if (mfDireto) { j = await tenta(pede(u)); if (!j && navigator.onLine !== false) mfDireto = false; }
+  if (!j) j = await tenta(pede(viaPonte(u), 20000));
+  if (!Array.isArray(j)) return null;
+  const um = (p, k) => String((p[k] || [])[0] || '').trim();
+  return j.map(p => {
+    const it = (p.items || [])[0] || {}, of = (((it.sellers || [])[0] || {}).commertialOffer) || {}, img = (it.images || [])[0];
+    const t = String(p.productName || '').replace(/^(.*?),\s*(OS|AS|O|A)(?=$|\s*[-–:(])/i, '$2 $1');
+    const autor = um(p, 'Autor').split(';').map(a => a.split(',').reverse().map(x => x.trim()).join(' ')).join(' e ');
+    return { titulo: bonito(t), autor: bonito(autor), paginas: parseInt(um(p, 'Número de páginas'), 10) || null, isbn: isbn13(um(p, 'ISBN')) || isbn13(it.ean), capa: img ? img.imageUrl.replace(/^http:/, 'https:').replace(/\?.*$/, '') : null, idioma: um(p, 'Idioma'), preco: of.IsAvailable !== false && of.Price > 3 ? of.Price : null, link: p.link };
+  });
+}
+const bonito = t => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(\-.])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E|A|O|Em|Ao|À|Para|Com|Que)(?= )/g, m => m.toLowerCase()) : t;
+const FMF = 'Martins Fontes Paulista';
+
 /** Tudo o que se sabe de um ISBN. */
 export async function porIsbn(cod) {
   const i = isbn13(cod); if (!i) return null;
-  const [br, g, ol] = await Promise.all([
+  const [m, br, g, ol] = await Promise.all([
+    mf('?fq=alternateIds_Ean:' + i),
     tenta(pede('https://brasilapi.com.br/api/isbn/v1/' + i)),
     gb('isbn:' + i),
     tenta(pede('https://openlibrary.org/api/books?format=json&jscmd=data&bibkeys=ISBN:' + i))
@@ -33,10 +54,11 @@ export async function porIsbn(cod) {
     if (!r.paginas && p > 0) { r.paginas = p; r.fontePaginas = f; }
     if (c) caps.push({ url: c, fonte: f });
   };
+  const x = m && m[0]; if (x) junta(x.titulo, x.autor, x.paginas, x.capa, FMF);
   if (br) junta(br.title, (br.authors || []).join(' e '), br.page_count, br.cover_url && br.cover_url.replace(/^http:/, 'https:'), 'cadastro do ISBN');
   if (v) junta(v.title, (v.authors || []).join(' e '), v.pageCount, gCapa(v), 'Google Books');
   if (o) junta(o.title, (o.authors || []).map(a => a.name).join(' e '), o.number_of_pages, o.cover && o.cover.large, 'Open Library');
-  r.achou = !!(br || v || o);
+  r.achou = !!(x || br || v || o);
   return r;
 }
 /** Procura um livro da lista: páginas e todas as capas que existirem. */
@@ -48,10 +70,16 @@ export async function procura(liv) {
     if (r) { r.capas.forEach(c => capas.push(c)); if (r.paginas) { out.paginas = r.paginas; out.fontePaginas = r.fontePaginas; } }
   }
   const sob = norm(liv.autor.split(/ e /)[0]).split(' ').pop();
-  const [g, o] = await Promise.all([
+  const [m, g, o] = await Promise.all([
+    mf('/' + encodeURIComponent((liv.titulo + ' ' + sob).replace(/[?/]/g, '')) + '?_from=0&_to=11'),
     gb('intitle:"' + liv.titulo.replace(/[?"]/g, '') + '" inauthor:' + sob),
     tenta(pede('https://openlibrary.org/search.json?limit=10&fields=title,author_name,cover_i,editions,editions.title,editions.language,editions.isbn,editions.cover_i&lang=pt&title=' + encodeURIComponent(liv.titulo.replace(/\?/g, '')) + '&author=' + encodeURIComponent(sob)))
   ]);
+  (m || []).filter(x => !/ingl|espan/i.test(x.idioma) && mesmoLivro(liv, x.titulo, [x.autor])).forEach(x => {
+    if (!out.paginas && x.paginas > 20) { out.paginas = x.paginas; out.fontePaginas = FMF; out.isbn = out.isbn || x.isbn; }
+    if (x.capa) capas.push({ url: x.capa, fonte: 'Martins Fontes' });
+    if (x.isbn) candIsbn(x.isbn).forEach(c => pos.push(c));
+  });
   ((g && g.items) || []).map(x => x.volumeInfo).filter(v => /^pt/.test(v.language || '') && mesmoLivro(liv, v.title, v.authors)).forEach(v => {
     const i = gIsbn(v);
     if (!out.paginas && v.pageCount > 20) { out.paginas = v.pageCount; out.fontePaginas = 'Google Books'; }
@@ -66,7 +94,7 @@ export async function procura(liv) {
     if (i) { if (!out.isbn) out.isbn = i; candIsbn(i).forEach(c => pos.push(c)); }
   }));
   out.capas = await boas(capas.concat(pos));
-  out.rede = !!(g || o || out.capas.length);
+  out.rede = !!(m || g || o || out.capas.length);
   return out;
 }
 export async function boas(lista) {
@@ -76,11 +104,13 @@ export async function boas(lista) {
 }
 /** Pesquisa livre para adicionar livro. */
 export async function pesquisa(q) {
-  const g = await gb(q); const vis = {};
+  const vis = {}, m = await mf('/' + encodeURIComponent(q.replace(/[?/]/g, ' ')) + '?_from=0&_to=11');
+  if (m && m.length) return m.filter(x => { const k = norm(x.titulo + x.autor); return !vis[k] && (vis[k] = 1); }).slice(0, 8).map(x => Object.assign(x, { fontePaginas: FMF }));
+  const g = await gb(q);
   let r = ((g && g.items) || []).map(x => x.volumeInfo).filter(v => v.title).map(v => ({ titulo: v.title + (v.subtitle && v.title.length < 12 ? ': ' + v.subtitle : ''), autor: (v.authors || []).join(' e '), paginas: v.pageCount || null, isbn: gIsbn(v), capa: gCapa(v), pt: /^pt/.test(v.language || '') }));
   if (!r.length) {
     const o = await tenta(pede('https://openlibrary.org/search.json?limit=12&lang=pt&fields=title,author_name,cover_i&q=' + encodeURIComponent(q)));
-    if (!o && !g) return null;
+    if (!o && !g && !m) return null;
     r = ((o && o.docs) || []).map(d => ({ titulo: d.title, autor: (d.author_name || []).join(' e '), capa: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : null }));
   }
   return r.sort((a, b) => (b.pt ? 1 : 0) - (a.pt ? 1 : 0)).filter(x => { const k = norm(x.titulo + x.autor); return !vis[k] && (vis[k] = 1); }).slice(0, 8);
@@ -89,6 +119,8 @@ export async function pesquisa(q) {
 export async function lerLoja(url) {
   const m = url.match(/\/(?:dp|gp\/product|gp\/aw\/d)\/(\d{9}[\dXx])(?=[/?#]|$)/) || url.match(/(97[89]\d{10})/);
   const r = { isbn: m ? isbn13(m[1]) : null, preco: null, capas: [] };
+  const pmf = url.match(/^https:\/\/www\.martinsfontespaulista\.com\.br\/([^/?#]+)\/p/);
+  if (pmf) { const x = ((await mf('/' + pmf[1] + '/p')) || [])[0]; if (x) return { isbn: x.isbn, preco: x.preco, capas: x.capa ? [{ url: x.capa, fonte: 'loja' }] : [], leu: true }; }
   let t = await tenta(pede('https://r.jina.ai/' + url, 25000, true));
   if (t) r.preco = lerPreco(t);
   if (!r.preco) { const h = await tenta(pede('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), 20000, true)); if (h) { r.preco = lerPreco(h); t = (t || '') + h; } }

@@ -306,7 +306,7 @@ function baixa(nome, txt, tipo) {
   const b = new Blob([txt], { type: tipo }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('Arquivo ' + nome + ' salvo nos downloads.');
 }
 const A = {
-  eu(v) { escolheEu(v); if (folha) pintaFolha(); desenha(); }, abre(v) { abre('livro', { id: v }); }, fecha() { fecha(); }, conta() { abre('conta'); }, stats() { abre('stats'); }, grupos() { abre('grupos'); }, fila() { abre('fila'); }, filtros() { abre('filtros'); }, add() { abre('add'); }, faltam() { faltantes(true); },
+  eu(v) { const nova = !N.eu; escolheEu(v); if (nova) setTimeout(faltantes, 600); if (folha) pintaFolha(); desenha(); }, abre(v) { abre('livro', { id: v }); }, fecha() { fecha(); }, conta() { abre('conta'); }, stats() { abre('stats'); }, grupos() { abre('grupos'); }, fila() { abre('fila'); }, filtros() { abre('filtros'); }, add() { abre('add'); }, faltam() { faltantes(true); },
   recolhe(v) { if (rec[v]) delete rec[v]; else rec[v] = 1; lsv('rec', rec); desenha(); },
   fst(v) { F.st = v; desenha(); }, limpa() { Object.keys(F).forEach(k => { F[k] = ''; }); if (folha) fecha(); else desenha(); }, lemb() { lsv('lemb', dia()); desenha(); },
   renomeia(v) { abre('renomeia', { k: v, de: folha && folha.tipo }); },
