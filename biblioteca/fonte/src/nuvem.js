@@ -4,7 +4,7 @@ import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signO
 import { getDatabase, ref, onValue, update, set, query, limitToLast, orderByKey, connectDatabaseEmulator } from 'firebase/database';
 import { semente, outro, CAPAS_RUINS } from './dados.js';
 
-const CFG = { apiKey: 'AIzaSyCiEinc0Ex51nyU0nnQTgntq9n0XW2TrA8', authDomain: 'pulpito-6c835.firebaseapp.com', projectId: 'pulpito-6c835', databaseURL: 'https://pulpito-6c835-default-rtdb.firebaseio.com', messagingSenderId: '657549377212', appId: '1:657549377212:web:57bc1daf0edf71018b9ab9' };
+const CFG = { apiKey: 'AIzaSyDjvXwqfwHSgEIxHiDKS3ATEH0-tmSmdAI', authDomain: 'biblioteca-bruno-e-fran.firebaseapp.com', projectId: 'biblioteca-bruno-e-fran', databaseURL: 'https://biblioteca-bruno-e-fran-default-rtdb.firebaseio.com', messagingSenderId: '879465585990', appId: '1:879465585990:web:31bf9eaaf24fe524745947' };
 const RAIZ = 'biblioteca', K = 'biblioteca.v1.';
 const lê = (k, d) => { try { const v = JSON.parse(localStorage.getItem(K + k)); return v == null ? d : v; } catch (e) { return d; } };
 const guarda = (k, v) => { try { localStorage.setItem(K + k, JSON.stringify(v)); return true; } catch (e) { return false; } };

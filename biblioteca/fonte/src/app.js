@@ -386,9 +386,15 @@ document.addEventListener('pointerdown', e => {
 
 /* Redesenha sem atrapalhar quem está digitando. */
 let pend = false;
+/* Campos com botão de salvar: o que a pessoa escolheu ou digitou continua depois de redesenhar. */
+function mantendo(f) {
+  const v = Array.from(document.querySelectorAll('#folha input[id],#folha select[id]')).filter(x => /^(fa|mv|ng|ns-.*|rn|cod|aq|et|ea|eg|ep|ei|npag)$/.test(x.id)).map(x => [x.id, x.value, x.dataset.m]).filter(x => x[2]);
+  f(); v.forEach(([i, t]) => { const e = document.getElementById(i); if (!e || !$('#folha').contains(e)) return; const a = e.value; e.value = t; if (e.tagName === 'SELECT' && e.selectedIndex < 0) e.value = a; else e.dataset.m = 1; });
+}
+['input', 'change'].forEach(t => document.addEventListener(t, e => { if (e.target.id && e.target.closest('#folha')) e.target.dataset.m = 1; }, true));
 function mexeu() {
   const a = document.activeElement, dig = a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName);
-  if (folha) { const t = $('#ntexto'); if ((dig && $('#folha').contains(a)) || (t && t.value) || $('.arrasta') || cam) { pend = true; return; } pend = false; pintaFolha(); return; }
+  if (folha) { const t = $('#ntexto'); if ((dig && $('#folha').contains(a)) || (t && t.value) || $('.arrasta') || cam) { pend = true; return; } pend = false; mantendo(pintaFolha); return; }
   if (dig && a.id !== 'busca') { pend = true; return; }
   pend = false; desenha();
 }
