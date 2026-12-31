@@ -13,6 +13,8 @@ const vazio = () => ({ casa: semente(), pessoal: { bruno: { l01: { fav: true } }
 
 export const N = { eu: lê('eu', null), S: null, estado: 'local', aviso: '', fila: lê('fila', []), membro: lê('membro', false), conta: null };
 let base = lê('base', null) || vazio();
+// Quem abriu uma versão anterior recebe as capas e páginas que passaram a vir prontas.
+if (!lê('membro', false)) { const sm = semente().livros, bl = base.casa.livros || {}; Object.keys(sm).forEach(i => { if (bl[i] && bl[i].titulo === sm[i].titulo) ['capa', 'capas', 'isbn', 'paginas', 'fontePaginas'].forEach(k => { if (bl[i][k] == null && sm[i][k] != null && !(k === 'fontePaginas' && bl[i].paginas !== sm[i].paginas)) bl[i][k] = sm[i][k]; }); }); }
 let mudou = () => {}, avisa = () => {};
 export const aoMudar = (f, g) => { mudou = f; avisa = g; };
 

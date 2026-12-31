@@ -20,12 +20,12 @@ const gIsbn = v => ((v.industryIdentifiers || []).map(x => isbn13(x.identifier))
 
 // Catálogo público da Livraria Martins Fontes Paulista: título, autor, páginas, ISBN, capa e preço.
 const MF = 'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search';
-const viaPonte = u => 'https://api.allorigins.win/raw?url=' + encodeURIComponent(u);
-let mfDireto = true;
+const lista = t => { try { const j = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1)); return Array.isArray(j) ? j : null; } catch (e) { return null; } };
 async function mf(resto) {
-  const u = MF + resto; let j = null;
-  if (mfDireto) { j = await tenta(pede(u)); if (!j && navigator.onLine !== false) mfDireto = false; }
-  if (!j) j = await tenta(pede(viaPonte(u), 20000));
+  // A loja não responde direto a outros sites, então a leitura passa por um leitor público.
+  const u = MF + resto;
+  let t = await tenta(pede('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 9000, true)), j = t && lista(t);
+  if (!j) { t = await tenta(pede('https://r.jina.ai/' + u, 15000, true)); j = t && lista(t.slice(Math.max(0, t.indexOf('Markdown Content:')))); }
   if (!Array.isArray(j)) return null;
   const um = (p, k) => String((p[k] || [])[0] || '').trim();
   return j.map(p => {
