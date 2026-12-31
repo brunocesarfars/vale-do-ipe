@@ -21,7 +21,7 @@ export function semente() {
     L(16, 'O Custo do Discipulado', 'Dietrich Bonhoeffer', 'g3'),
     L(17, 'O Peregrino', 'John Bunyan', 'g3', 297),
     L(18, 'O Evangelho Maltrapilho', 'Brennan Manning', 'g3', 226),
-    L(19, 'A Volta do Filho Pródigo', 'Henri Nouwen', 'g3', 161, { isbn: '9788573118728' }),
+    L(19, 'A Volta do Filho Pródigo', 'Henri Nouwen', 'g3', 161),
     L(20, 'Casamento Sagrado', 'Gary Thomas', 'g3', 304, { isbn: '9786587285931', fontePaginas: '2ª edição, Esperança, 2022' }),
     L(21, 'Teologia Sistemática', 'Wayne Grudem', 'g4', 1744, { isbn: '9786559670161', fontePaginas: '2ª edição, Vida Nova, 2022' }),
     L(22, 'Pregação Bíblica', 'Haddon Robinson', 'g4', 272, { isbn: '9788588315174', fontePaginas: '2ª edição, Shedd' }),
@@ -32,9 +32,9 @@ export function semente() {
   const capas = {
     1: [AZ('9786556894386')], 2: [AZ('9788578601959')], 3: [AZ('9788527505260')], 5: [AZ('9788578601775')], 6: [AZ('9788527508780')], 7: [AZ('9788573258929')],
     10: [AZ('9788527505055')], 11: [AZ('9788527506694')], 15: [AZ('9788527504607')], 21: [AZ('9786559670161')],
-    4: [V('355564/824935_ampliada.jpg'), V('1548188/1045724.jpg'), V('1782473/1199428.jpg.jpg')], 9: [V('1787640/1202413.jpg.jpg')], 12: [V('788305/621428_vitrine.jpg')], 13: [V('556342/728820_ampliada.jpg')],
+    4: [V('355564/824935_ampliada.jpg'), V('1548188/1045724.jpg'), V('1782473/1199428.jpg.jpg')], 9: [V('1787640/1202413.jpg.jpg')], 12: [V('788305/621428_vitrine.jpg')],
     14: [['https://covers.openlibrary.org/b/id/15212681-L.jpg', 'Open Library']], 16: [V('1495396/836369.jpg')], 17: [V('1707902/1146529.jpg'), V('266006/865234_ampliada.jpg'), V('1773190/1193920.jpg'), V('1678664/1127520.jpg')],
-    18: [V('1401105/209340.jpg'), V('1775896/1195104.jpg')], 19: [AZ('9788573118728')], 20: [V('1645119/1106155.jpg')], 22: [AZ('9788588315174')], 23: [V('1630161/1097420.jpg')], 24: [V('368891/810316_ampliada.jpg')]
+    18: [V('1401105/209340.jpg'), V('1775896/1195104.jpg')], 20: [V('1645119/1106155.jpg')], 22: [AZ('9788588315174')], 23: [V('1630161/1097420.jpg')], 24: [V('368891/810316_ampliada.jpg')]
   };
   b.forEach((l, i) => { const c = capas[i + 1]; if (c) { l.capas = c.map(x => ({ url: x[0], fonte: x[1] })); l.capa = l.capas[0].url; } });
   const livros = {};
@@ -145,3 +145,5 @@ export function lerPreco(txt) {
 export const real = n => 'R$ ' + Number(n).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
 const cel = v => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
 export const csv = linhas => '\ufeff' + linhas.map(l => l.map(cel).join(';')).join('\r\n');
+
+export const CAPAS_RUINS = /556342\/728820|images\/P\/8573118725/;

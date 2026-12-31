@@ -373,6 +373,7 @@ document.addEventListener('change', e => {
   setTimeout(() => mexeu(), 0);
 });
 document.addEventListener('error', e => { if (e.target.dataset && 'capa' in e.target.dataset) e.target.remove(); }, true);
+document.addEventListener('load', e => { if (e.target.dataset && 'capa' in e.target.dataset && e.target.naturalWidth < 40) e.target.remove(); }, true);
 
 /* arrastar na fila */
 document.addEventListener('pointerdown', e => {

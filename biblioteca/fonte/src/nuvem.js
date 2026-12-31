@@ -2,7 +2,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getDatabase, ref, onValue, update, set, query, limitToLast, orderByKey, connectDatabaseEmulator } from 'firebase/database';
-import { semente, outro } from './dados.js';
+import { semente, outro, CAPAS_RUINS } from './dados.js';
 
 const CFG = { apiKey: 'AIzaSyCiEinc0Ex51nyU0nnQTgntq9n0XW2TrA8', authDomain: 'pulpito-6c835.firebaseapp.com', projectId: 'pulpito-6c835', databaseURL: 'https://pulpito-6c835-default-rtdb.firebaseio.com', messagingSenderId: '657549377212', appId: '1:657549377212:web:57bc1daf0edf71018b9ab9' };
 const RAIZ = 'biblioteca', K = 'biblioteca.v1.';
@@ -14,7 +14,7 @@ const vazio = () => ({ casa: semente(), pessoal: { bruno: { l01: { fav: true } }
 export const N = { eu: lê('eu', null), S: null, estado: 'local', aviso: '', fila: lê('fila', []), membro: lê('membro', false), conta: null };
 let base = lê('base', null) || vazio();
 // Quem abriu uma versão anterior recebe as capas e páginas que passaram a vir prontas.
-if (!lê('membro', false)) { const sm = semente().livros, bl = base.casa.livros || {}; Object.keys(sm).forEach(i => { if (bl[i] && bl[i].titulo === sm[i].titulo) ['capa', 'capas', 'isbn', 'paginas', 'fontePaginas'].forEach(k => { if (bl[i][k] == null && sm[i][k] != null && !(k === 'fontePaginas' && bl[i].paginas !== sm[i].paginas)) bl[i][k] = sm[i][k]; }); }); }
+if (!lê('membro', false)) { const sm = semente().livros, bl = base.casa.livros || {}; Object.keys(sm).forEach(i => { const c = bl[i]; if (c && CAPAS_RUINS.test(c.capa || '')) { delete c.capa; delete c.capas; if (c.isbn === '9788573118728') delete c.isbn; } if (bl[i] && bl[i].titulo === sm[i].titulo) ['capa', 'capas', 'isbn', 'paginas', 'fontePaginas'].forEach(k => { if (bl[i][k] == null && sm[i][k] != null && !(k === 'fontePaginas' && bl[i].paginas !== sm[i].paginas)) bl[i][k] = sm[i][k]; }); }); }
 let mudou = () => {}, avisa = () => {};
 export const aoMudar = (f, g) => { mudou = f; avisa = g; };
 
