@@ -1,0 +1,13 @@
+import * as d from '../src/dados.js';import assert from 'assert';
+const s=d.semente(),L=Object.values(s.livros);assert.equal(L.length,24);
+const c=g=>L.filter(l=>l.grupo===g).length;assert.deepEqual([c('g1'),c('g2'),c('g3'),c('g4')],[3,2,15,4]);assert.equal(s.livros.l03.sub,'s1');
+L.forEach(l=>l.isbn&&assert.equal(d.isbn13(l.isbn),l.isbn,l.titulo));
+assert.equal(d.porcento({paginas:200},{pagina:50}),25);assert.equal(d.porcento({},{capitulo:'3'}),null);assert.equal(d.porcento({},{pagina:9}),null);assert.equal(d.porcento({},{status:'lido'}),100);
+for(const u of['https://www.amazon.com.br/dp/8578601955','https://produto.mercadolivre.com.br/MLB-1','https://s.shopee.com.br/x','https://vidanova.com.br/a'])assert(d.loja(u).url,u);
+for(const u of['http://www.amazon.com.br/x','https://amazon.com.br.golpe.com/x','https://falsaamazon.com.br/x','https://a@amazon.com.br/','javascript:alert(1)','https://amazon.com.br/x.pdf','abc'])assert(d.loja(u).erro,u);
+assert.equal(d.loja('https://livropirata.net/x').erro,'Loja não reconhecida');
+assert.equal(d.isbn13('8578601955'),'9788578601959');assert.equal(d.isbn10('9788578601959'),'8578601955');assert.equal(d.isbn13('9788578601950'),null);
+assert.equal(d.lerPreco('Frete R$ 12,90 ... 3x de R$ 20,00 Preço R$ 1.044,90'),1044.9);assert.equal(d.lerPreco('De: R$ 69,90 Por R$ 45,30'),45.3);assert.equal(d.lerPreco('<meta property="product:price:amount" content="39.90">'),39.9);assert.equal(d.lerPreco('nada'),null);
+assert(d.mesmoLivro({titulo:'Teologia Sistemática',autor:'Wayne Grudem'},'Teologia Sistemática (Grudem): 2ª ed',['Wayne A. Grudem']));assert(!d.mesmoLivro({titulo:'Teologia Sistemática',autor:'Wayne Grudem'},'Teologia sistemática ao alcance de todos',['Wayne Grudem']));assert(!d.mesmoLivro({titulo:'O Peregrino',autor:'John Bunyan'},'O Peregrino',['John Piper']));
+assert.equal(d.ritmo([],24,'2026-12-31T12:00').tipo,'antes');assert.equal(d.ritmo(['2027-01-10'],24,'2027-01-31T12:00').tipo,'ok');assert.equal(d.sequencia({'2027-01-01':1,'2027-01-02':1},'2027-01-03'),2);
+assert(d.csv([['=SOMA(1)','a"b']]).includes('"\'=SOMA(1)";"a""b"'));console.log('contas: ok');

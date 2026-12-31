@@ -1,0 +1,38 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "biblioteca": {
+      "pedidos": { "$uid": { ".write": "auth != null && auth.uid === $uid && newData.val() === '__CODIGO__'" } },
+      "acesso": {
+        ".read": "auth != null",
+        "$p": {
+          ".write": "auth != null && ($p === 'bruno' || $p === 'fran') && !data.exists() && newData.val() === auth.uid && root.child('biblioteca/pedidos/' + auth.uid).val() === '__CODIGO__' && root.child('biblioteca/acesso/bruno').val() !== auth.uid && root.child('biblioteca/acesso/fran').val() !== auth.uid"
+        }
+      },
+      "casa": { ".read": "__M__", ".write": "__M__" },
+      "historico": {
+        ".read": "__M__",
+        "$h": { ".write": "__M__ && !data.exists() && root.child('biblioteca/acesso/' + newData.child('quem').val()).val() === auth.uid" }
+      },
+      "pessoal": { "$p": { ".read": "__M__", ".write": "__DONO__" } },
+      "dias": { "$p": { ".read": "__M__", ".write": "__DONO__" } },
+      "pref": { "$p": { ".read": "__DONO__", ".write": "__DONO__" } },
+      "notasIdx": { "$p": { ".read": "__M__", ".write": "__DONO__" } },
+      "resenhas": {
+        "$p": {
+          ".read": "__DONO__",
+          ".write": "__DONO__",
+          "$l": { ".read": "__M__ && root.child('biblioteca/pessoal/' + $p + '/' + $l + '/status').val() === 'lido' && (__LEU__)" }
+        }
+      },
+      "notas": {
+        "$p": {
+          ".read": "__DONO__",
+          ".write": "__DONO__",
+          "$l": { "$n": { ".read": "__M__ && ((__LEU__) || (data.child('pagina').isNumber() && (__PAG__)) || (!data.child('pagina').isNumber() && data.child('pct').isNumber() && (__PCT__)))" } }
+        }
+      }
+    }
+  }
+}
