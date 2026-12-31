@@ -1,8 +1,9 @@
 // Dados no aparelho + Firebase. Tudo grava primeiro no aparelho; a fila sobe quando houver internet.
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged, signOut } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from 'firebase/auth';
 import { getDatabase, ref, onValue, update, set, query, limitToLast, orderByKey, connectDatabaseEmulator } from 'firebase/database';
 import { semente, outro, CAPAS_RUINS } from './dados.js';
+import { nativo, pedeNativo } from './nativo.js';
 
 const CFG = { apiKey: 'AIzaSyDjvXwqfwHSgEIxHiDKS3ATEH0-tmSmdAI', authDomain: 'biblioteca-bruno-e-fran.firebaseapp.com', projectId: 'biblioteca-bruno-e-fran', databaseURL: 'https://biblioteca-bruno-e-fran-default-rtdb.firebaseio.com', messagingSenderId: '879465585990', appId: '1:879465585990:web:31bf9eaaf24fe524745947' };
 const RAIZ = 'biblioteca', K = 'biblioteca.v1.';
@@ -64,7 +65,7 @@ export function ligaNuvem() {
       const t = new URLSearchParams(location.search).get('uid') || sessionStorage.getItem('uid');
       sessionStorage.setItem('uid', t || '');
       connectDatabaseEmulator(db, '127.0.0.1', 5999, t ? { mockUserToken: { sub: t, user_id: t } } : {});
-      if (t) entrou({ uid: t, email: t + '@teste' });
+      if (t && !/login/.test(location.search)) entrou({ uid: t, email: t + '@teste' });
     } else {
       auth = getAuth(app); auth.languageCode = 'pt-BR';
       onAuthStateChanged(auth, u => u ? entrou(u) : saiu());
@@ -73,6 +74,12 @@ export function ligaNuvem() {
   } catch (e) { N.aviso = 'Sincronização indisponível neste navegador.'; mudou(); }
 }
 export async function entrarGoogle() {
+  if (nativo) {
+    const t = await pedeNativo('entrar');
+    if (__TESTE__) { await entrou({ uid: t, email: t + '@teste' }); return; }
+    try { await signInWithCredential(auth, GoogleAuthProvider.credential(t)); await entrou(auth.currentUser); } catch (e) { throw new Error(/network/.test(e.code) ? 'Sem internet agora. Tente de novo quando voltar.' : 'O Google não deixou entrar (' + (e.code || e.message) + ').'); }
+    return;
+  }
   if (__TESTE__) return;
   try { const p = new GoogleAuthProvider(); p.setCustomParameters({ prompt: 'select_account' }); await signInWithPopup(auth, p); }
   catch (e) {

@@ -1,5 +1,7 @@
 // Busca de páginas, capas e preço em fontes públicas.
 import { isbn13, isbn10, mesmoLivro, lerPreco, norm } from './dados.js';
+import { nativo, pedeNativo } from './nativo.js';
+const direto = url => nativo ? tenta(pedeNativo('ler', 26000, url)) : Promise.resolve(null);
 const pede = (url, ms, texto) => {
   const c = typeof AbortController === 'function' ? new AbortController() : null;
   const t = setTimeout(() => c && c.abort(), ms || 12000);
@@ -24,7 +26,8 @@ const lista = t => { try { const j = JSON.parse(t.slice(t.indexOf('['), t.lastIn
 async function mf(resto) {
   // A loja não responde direto a outros sites, então a leitura passa por um leitor público.
   const u = MF + resto;
-  let t = await tenta(pede('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 9000, true)), j = t && lista(t);
+  let t = await direto(u), j = t && lista(t);
+  if (!j) { t = await tenta(pede('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 9000, true)); j = t && lista(t); }
   if (!j) { t = await tenta(pede('https://r.jina.ai/' + u, 15000, true)); j = t && lista(t.slice(Math.max(0, t.indexOf('Markdown Content:')))); }
   if (!Array.isArray(j)) return null;
   const um = (p, k) => String((p[k] || [])[0] || '').trim();
@@ -121,8 +124,9 @@ export async function lerLoja(url) {
   const r = { isbn: m ? isbn13(m[1]) : null, preco: null, capas: [] };
   const pmf = url.match(/^https:\/\/www\.martinsfontespaulista\.com\.br\/([^/?#]+)\/p/);
   if (pmf) { const x = ((await mf('/' + pmf[1] + '/p')) || [])[0]; if (x) return { isbn: x.isbn, preco: x.preco, capas: x.capa ? [{ url: x.capa, fonte: 'loja' }] : [], leu: true }; }
-  let t = await tenta(pede('https://r.jina.ai/' + url, 25000, true));
+  let t = await direto(url);
   if (t) r.preco = lerPreco(t);
+  if (!r.preco) { const k = await tenta(pede('https://r.jina.ai/' + url, 25000, true)); if (k) { r.preco = lerPreco(k); t = (t || '') + k; } }
   if (!r.preco) { const h = await tenta(pede('https://api.allorigins.win/raw?url=' + encodeURIComponent(url), 20000, true)); if (h) { r.preco = lerPreco(h); t = (t || '') + h; } }
   if (t) {
     const og = t.match(/og:image["'][^>]*content=["'](https:[^"']+)/i); if (og) r.capas.push({ url: og[1].replace(/&amp;/g, '&'), fonte: 'loja' });

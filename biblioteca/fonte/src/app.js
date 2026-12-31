@@ -1,5 +1,6 @@
 import { NOMES, STATUS, CASA, META, outro, norm, porcento, dia, deDia, fmtDia, ritmo, sequencia, loja, isbn13, real, csv } from './dados.js';
 import { N, pega, grava, novoId, escolheEu, aoMudar, ligaNuvem, entrarGoogle, sairGoogle, entraNaLista, chegouLa } from './nuvem.js';
+import { nativo, pedeNativo, salvaNativo, convite } from './nativo.js';
 import { porIsbn, procura, pesquisa, lerLoja, boas } from './busca.js';
 
 const $ = s => document.querySelector(s), app = $('#app');
@@ -204,8 +205,8 @@ FOLHAS.stats = () => { const M = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul
   <h3>Livros lidos por mês em ${ano}</h3>${B.concat(Fr).some(Boolean) ? '' : `<p class="det">Nenhum livro terminado em ${ano} ainda.</p>`}<p class="leg"><span><i class="cb"></i>Bruno</span><span><i class="cf"></i>Fran</span></p><div class="graf" role="img" aria-label="Lidos por mês. Bruno: ${B.join(', ')}. Fran: ${Fr.join(', ')}.">${M.map((m, i) => `<div><span class="cols"><i class="cb" style="height:${B[i] / mx * 100}%">${B[i] ? `<b>${B[i]}</b>` : ''}</i><i class="cf" style="height:${Fr[i] / mx * 100}%">${Fr[i] ? `<b>${Fr[i]}</b>` : ''}</i></span><small>${m}</small></div>`).join('')}</div>` }; };
 FOLHAS.conta = f => { const lb = !!(N.S.pref[N.eu] || {}).lembrete; let s;
   if (N.estado !== 'local') s = `<p>${N.estado === 'ligado' ? 'Este celular está ligado à lista compartilhada.' : 'Sem conexão agora. O que você mudar sobe quando a internet voltar.'}</p><p class="det">Conta: ${h(N.conta || 'desconectada')}</p>${N.conta ? '<button class="b leve" data-a="sair">Desligar este celular</button>' : '<button class="b" data-a="google">Entrar com o Google</button>'}`;
-  else if (!N.conta) s = `<p>Entre com a sua conta Google e digite o código da lista. ${NOMES[outro(N.eu)]} faz o mesmo no outro celular.</p><button class="b g" data-a="google" ${f.oc ? 'disabled' : ''}>${f.oc ? 'Aguardando o Google…' : 'Entrar com o Google'}</button>`;
-  else s = `<p>Conta ${h(N.conta)} pronta. Falta o código da lista, que prende esta conta a <b>${NOMES[N.eu]}</b>.</p>${campo('Código da lista', '<input id="cod" autocapitalize="characters" autocomplete="off" maxlength="40">')}<button class="b g" data-a="codigo" ${f.oc ? 'disabled' : ''}>${f.oc ? 'Conferindo…' : 'Ligar este celular'}</button><button class="link" data-a="sair">Usar outra conta</button>`;
+  else if (!N.conta) s = `<p>${convite() ? 'Entre com a sua conta Google, ' + NOMES[N.eu] + '. O celular fica ligado na hora.' : 'Entre com a sua conta Google e digite o código da lista.'} ${NOMES[outro(N.eu)]} faz o mesmo no outro celular, com a própria conta.</p><button class="b g" data-a="google" ${f.oc ? 'disabled' : ''}>${f.oc ? 'Aguardando o Google…' : 'Entrar com o Google'}</button>`;
+  else s = `<p>Conta ${h(N.conta)} pronta. ${convite() ? `Falta só prender esta conta a <b>${NOMES[N.eu]}</b>.</p><input id="cod" type="hidden" value="${h(convite())}">` : `Falta o código da lista, que prende esta conta a <b>${NOMES[N.eu]}</b>.</p>${campo('Código da lista', '<input id="cod" autocapitalize="characters" autocomplete="off" maxlength="40">')}`}<button class="b g" data-a="codigo" ${f.oc ? 'disabled' : ''}>${f.oc ? 'Conferindo…' : 'Ligar este celular'}</button><button class="link" data-a="sair">Usar outra conta</button>`;
   return { t: 'Conta e sincronização', h: `${s}${f.erro ? `<p class="erro" role="alert">${h(f.erro)}</p>` : ''}
   <h3>Você</h3>${N.estado === 'local' ? `<div class="ops">${['bruno', 'fran'].map(p => `<button class="op ${N.eu === p ? 'on' : ''}" data-a="eu" data-v="${p}" aria-pressed="${N.eu === p}">${NOMES[p]}</button>`).join('')}</div>` : `<p>${NOMES[N.eu]}</p>`}
   <h3>Lembrete</h3><label class="liga"><input type="checkbox" id="lembrete" ${lb ? 'checked' : ''}><span>Lembrar aqui no aplicativo quando eu ficar dois dias sem registrar leitura</span></label>` }; };
@@ -262,6 +263,7 @@ let cam = null;
 function paraCamera() { if (cam) { cam.fim = true; cam.s.getTracks().forEach(t => t.stop()); cam = null; } const c = $('#cam'); if (c) c.hidden = true; }
 async function camera() {
   const diz = m => { folha.msg = m; folha.q = $('#aq') ? $('#aq').value : ''; pintaFolha(); const i = $('#aq'); if (i) i.focus(); };
+  if (nativo) { try { const v = await pedeNativo('escanear'), i = isbn13(v); if (i) { folha.q = i; return pesq(i); } if (v) diz('Esse código não é de livro. O certo começa com 978 ou 979.'); } catch (e) { diz(e.message); } return; }
   if (!('BarcodeDetector' in window) || !navigator.mediaDevices) return diz('Este navegador não lê código de barras. Digite o ISBN no campo acima, são os 13 números embaixo do código.');
   try {
     const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
@@ -302,11 +304,18 @@ function mover(k, d) {
   const p = k.split('/'), o = p[1] ? grupos()[p[0]].subs : grupos(), ks = porOrdem(o), i = ks.indexOf(p[1] || p[0]), j = i + d; if (j < 0 || j >= ks.length) return;
   ks.splice(j, 0, ks.splice(i, 1)[0]); const u = {}; ks.forEach((x, n) => { u['casa/grupos/' + (p[1] ? p[0] + '/subs/' + x : x) + '/ordem'] = n + 1; }); grava(u);
 }
+/* No APK o código da lista já vem dentro, então basta escolher a conta. */
+function comConvite() {
+  const c = convite(), foi = () => { toast('Pronto. Este celular está ligado.'); if (folha && folha.tipo === 'conta') fecha(); };
+  if (N.estado !== 'local') return nativo && foi();
+  if (c && N.conta) return entraNaLista(c).then(foi);
+}
 function baixa(nome, txt, tipo) {
+  if (nativo) return salvaNativo(nome, tipo, txt).then(() => toast('Arquivo ' + nome + ' salvo.'), e => toast(e.message));
   const b = new Blob([txt], { type: tipo }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('Arquivo ' + nome + ' salvo nos downloads.');
 }
 const A = {
-  eu(v) { const nova = !N.eu; escolheEu(v); if (nova) setTimeout(faltantes, 600); if (folha) pintaFolha(); desenha(); }, abre(v) { abre('livro', { id: v }); }, fecha() { fecha(); }, conta() { abre('conta'); }, stats() { abre('stats'); }, grupos() { abre('grupos'); }, fila() { abre('fila'); }, filtros() { abre('filtros'); }, add() { abre('add'); }, faltam() { faltantes(true); },
+  eu(v) { const nova = !N.eu; escolheEu(v); if (nova) { setTimeout(faltantes, 600); if (nativo && N.estado === 'local') { desenha(); return abre('conta'); } } if (folha) pintaFolha(); desenha(); }, abre(v) { abre('livro', { id: v }); }, fecha() { fecha(); }, conta() { abre('conta'); }, stats() { abre('stats'); }, grupos() { abre('grupos'); }, fila() { abre('fila'); }, filtros() { abre('filtros'); }, add() { abre('add'); }, faltam() { faltantes(true); },
   recolhe(v) { if (rec[v]) delete rec[v]; else rec[v] = 1; lsv('rec', rec); desenha(); },
   fst(v) { F.st = v; desenha(); }, limpa() { Object.keys(F).forEach(k => { F[k] = ''; }); if (folha) fecha(); else desenha(); }, lemb() { lsv('lemb', dia()); desenha(); },
   renomeia(v) { abre('renomeia', { k: v, de: folha && folha.tipo }); },
@@ -333,7 +342,7 @@ const A = {
     if (folha.id) { const id = folha.id, l = liv(id), u = {}, c = 'casa/livros/' + id + '/', mv = (l.grupo || '') !== g[0] || (l.sub || '') !== g[1]; u[c + 'titulo'] = t; u[c + 'autor'] = a; u[c + 'grupo'] = g[0] || null; u[c + 'sub'] = g[1] || null; if (p !== (l.paginas || null)) { u[c + 'paginas'] = p; u[c + 'fontePaginas'] = p ? 'digitado' : null; } u[c + 'isbn'] = i; grava(u, { livro: id, txt: mv ? 'moveu para “' + ($('#eg').selectedOptions[0].textContent) + '”' : 'editou o livro' }); abre('livro', { id }); }
     else { const rep = Object.keys(livros()).find(k => norm(liv(k).titulo) === norm(t)); if (rep && !folha.rep) { folha.rep = 1; return toast('Esse título já está na lista. Toque de novo para adicionar mesmo assim.', 5000); } const id = novoId('l'), n = folha.novo || {}, u = {}, o = { titulo: t, autor: a, grupo: g[0] || null, sub: g[1] || null, ordem: Math.max(0, ...Object.keys(livros()).map(k => liv(k).ordem || 0)) + 1, casa: 'desejado', paginas: p, isbn: i }; if (p) o.fontePaginas = p === n.paginas ? n.fontePaginas || 'Google Books' : 'digitado'; if (n.capa) { o.capa = n.capa; o.capas = [{ url: n.capa, fonte: 'pesquisa' }]; } Object.keys(o).forEach(k => { if (o[k] == null) delete o[k]; }); u['casa/livros/' + id] = o; grava(u, { livro: id, txt: 'adicionou o livro' }); abre('livro', { id }); completa(id).then(() => mexeu(true)); } },
   pesq() { pesq($('#aq').value); }, camera() { camera(); }, paracam() { paraCamera(); }, pega(v) { abre('edita', { novo: folha.res[v] }); }, manual() { abre('edita', { novo: { titulo: isbn13($('#aq').value) ? '' : $('#aq').value, isbn: isbn13($('#aq').value) } }); },
-  google() { const f = folha; f.oc = 1; f.erro = ''; pintaFolha(); entrarGoogle().catch(e => { f.erro = e.message; }).then(() => { f.oc = 0; if (folha === f) pintaFolha(); }); },
+  google() { const f = folha; f.oc = 1; f.erro = ''; pintaFolha(); entrarGoogle().then(comConvite).catch(e => { f.erro = e.message; }).then(() => { f.oc = 0; if (folha === f) pintaFolha(); }); },
   codigo() { const f = folha, c = $('#cod').value; if (!c.trim()) return toast('Digite o código da lista.'); f.oc = 1; f.erro = ''; pintaFolha(); entraNaLista(c).then(() => toast('Pronto. Este celular está ligado.')).catch(e => { f.erro = e.message; }).then(() => { f.oc = 0; if (folha === f) pintaFolha(); }); },
   sair() { sairGoogle().then(() => { if (folha) pintaFolha(); }); },
   json() { const s = N.S; baixa('biblioteca-' + dia() + '.json', JSON.stringify({ aplicativo: 'Livros para Ler Juntos', versao: 1, exportadoEm: new Date().toISOString(), exportadoPor: N.eu, dados: s }, null, 2), 'application/json'); },

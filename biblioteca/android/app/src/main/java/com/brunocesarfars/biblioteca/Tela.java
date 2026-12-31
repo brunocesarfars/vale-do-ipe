@@ -1,0 +1,195 @@
+package com.brunocesarfars.biblioteca;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.CancellationSignal;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceError;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.webkit.RenderProcessGoneDetail;
+import android.widget.FrameLayout;
+import androidx.credentials.Credential;
+import androidx.credentials.CredentialManager;
+import androidx.credentials.CredentialManagerCallback;
+import androidx.credentials.CustomCredential;
+import androidx.credentials.GetCredentialRequest;
+import androidx.credentials.GetCredentialResponse;
+import androidx.credentials.exceptions.GetCredentialCancellationException;
+import androidx.credentials.exceptions.GetCredentialException;
+import com.google.android.gms.common.moduleinstall.ModuleInstall;
+import com.google.android.gms.common.moduleinstall.ModuleInstallRequest;
+import com.google.android.libraries.identity.googleid.GetSignInWithGoogleOption;
+import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential;
+import com.google.mlkit.vision.barcode.common.Barcode;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanner;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScannerOptions;
+import com.google.mlkit.vision.codescanner.GmsBarcodeScanning;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONObject;
+
+/** Mostra a Biblioteca e empresta a ela o que só o Android tem: conta Google, leitor de código, arquivos e leitura de loja. */
+public class Tela extends Activity {
+  static final String BASE = "https://brunocesarfars.github.io/vale-do-ipe/biblioteca/";
+  static final String CLIENTE = "879465585990-66s12n2snbnfcr7f630c6ftkcb7pri87.apps.googleusercontent.com";
+  static final String[] LOJAS = { "amazon.com.br", "amzn.to", "a.co", "mercadolivre.com.br", "mercadolivre.com", "magazineluiza.com.br", "magalu.com", "magazinevoce.com.br", "americanas.com.br", "shopee.com.br", "casasbahia.com.br", "travessa.com.br", "leitura.com.br", "martinsfontespaulista.com.br", "estantevirtual.com.br", "thomasnelson.com.br", "vidanova.com.br", "mundocristao.com.br", "sheddpublicacoes.com.br", "editorafiel.com.br", "editoravida.com.br", "hagnos.com.br", "ultimato.com.br", "cpad.com.br", "paulinas.com.br", "paulus.com.br" };
+  static final int SALVAR = 7;
+  private WebView web;
+  private FrameLayout quadro;
+  private String agente, aSalvar;
+  private boolean caiu;
+  private final ExecutorService fundo = Executors.newFixedThreadPool(3);
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    quadro = new FrameLayout(this);
+    setContentView(quadro);
+    cria(b);
+    if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::volta);
+  }
+
+  private void cria(Bundle b) {
+    web = new WebView(this);
+    web.setBackgroundColor(getColor(R.color.papel));
+    WebSettings s = web.getSettings();
+    s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
+    agente = s.getUserAgentString().replace("; wv", "").replaceFirst("Version/\\S+ ", "");
+    web.addJavascriptInterface(new Ponte(), "Nativo");
+    web.setWebViewClient(new WebViewClient() {
+      @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+        if (!r.isForMainFrame() && !r.hasGesture()) return false;
+        Uri u = r.getUrl();
+        if (u.toString().startsWith(BASE)) return false;
+        if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+        return true;
+      }
+      @Override public void onReceivedError(WebView v, WebResourceRequest r, WebResourceError e) { if (r.isForMainFrame()) semRede(); }
+      @Override public void onReceivedHttpError(WebView v, WebResourceRequest r, WebResourceResponse e) { if (r.isForMainFrame()) semRede(); }
+      @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { quadro.removeAllViews(); web.destroy(); cria(null); return true; }
+    });
+    quadro.addView(web);
+    if (b == null || web.restoreState(b) == null) web.loadUrl(BASE);
+  }
+
+  /** Nunca tela branca: sem internet na primeira abertura, avisa e deixa tentar de novo. */
+  private void semRede() {
+    caiu = true;
+    web.loadDataWithBaseURL(null, "<html lang=pt-BR><meta name=viewport content='width=device-width'><body style='margin:0;background:#F9F6EF;color:#26241F;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font:18px/1.5 serif'><b>A Biblioteca não conseguiu abrir</b><span style='padding:0 28px'>Confira a internet e toque em Recarregar. O que você já marcou continua guardado.</span><a href='" + BASE + "' style='background:#1F4A38;color:#fff;border-radius:10px;padding:14px 24px;font:600 17px sans-serif;text-decoration:none'>Recarregar</a></body></html>", "text/html", "utf-8", null);
+  }
+
+  private void volta() { if (!caiu && web.canGoBack()) web.goBack(); else finish(); }
+  @Override public void onBackPressed() { volta(); }
+  @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (!caiu) web.saveState(b); }
+  @Override protected void onResume() { super.onResume(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
+  @Override protected void onPause() { web.onPause(); super.onPause(); }
+  @Override protected void onDestroy() { fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
+
+  private void responde(String id, String valor, String erro) {
+    runOnUiThread(() -> {
+      if (isDestroyed() || web.getUrl() == null || !web.getUrl().startsWith(BASE)) return;
+      web.evaluateJavascript("window.__nativo&&__nativo(" + JSONObject.quote(id) + "," + (valor == null ? "null" : JSONObject.quote(valor)) + "," + (erro == null ? "null" : JSONObject.quote(erro)) + ")", null);
+    });
+  }
+
+  static boolean lojaConhecida(URL u) {
+    if (!"https".equals(u.getProtocol()) || u.getPort() != -1 || u.getUserInfo() != null) return false;
+    String h = u.getHost().toLowerCase(Locale.ROOT);
+    for (String l : LOJAS) if (h.equals(l) || h.endsWith("." + l)) return true;
+    return false;
+  }
+
+  class Ponte {
+    @JavascriptInterface public String convite() {
+      try (InputStream e = getAssets().open("convite.txt")) { return new String(tudo(e, 200), StandardCharsets.UTF_8).trim(); } catch (Exception x) { return ""; }
+    }
+
+    @JavascriptInterface public void entrar(String id) {
+      runOnUiThread(() -> {
+        GetCredentialRequest p = new GetCredentialRequest.Builder().addCredentialOption(new GetSignInWithGoogleOption.Builder(CLIENTE).build()).build();
+        CredentialManager.create(Tela.this).getCredentialAsync(Tela.this, p, new CancellationSignal(), getMainExecutor(), new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
+          @Override public void onResult(GetCredentialResponse r) {
+            Credential c = r.getCredential();
+            try {
+              if (c instanceof CustomCredential && GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) responde(id, GoogleIdTokenCredential.createFrom(c.getData()).getIdToken(), null);
+              else responde(id, null, "O Google devolveu uma conta que o aplicativo não reconhece.");
+            } catch (Exception e) { responde(id, null, "O Google não deixou entrar (" + e.getMessage() + ")."); }
+          }
+          @Override public void onError(GetCredentialException e) {
+            responde(id, null, e instanceof GetCredentialCancellationException ? "A escolha da conta foi fechada antes de terminar." : "O Google não deixou entrar (" + e.getClass().getSimpleName() + ": " + e.getMessage() + ").");
+          }
+        });
+      });
+    }
+
+    @JavascriptInterface public void escanear(String id) {
+      runOnUiThread(() -> {
+        GmsBarcodeScanner l = GmsBarcodeScanning.getClient(Tela.this, new GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13).enableAutoZoom().build());
+        ModuleInstall.getClient(Tela.this).installModules(ModuleInstallRequest.newBuilder().addApi(l).build());
+        l.startScan().addOnSuccessListener(c -> responde(id, c.getRawValue(), null)).addOnCanceledListener(() -> responde(id, "", null))
+          .addOnFailureListener(e -> responde(id, null, "O leitor do Android ainda está sendo preparado. Tente de novo em um minuto ou digite o ISBN no campo acima."));
+      });
+    }
+
+    @JavascriptInterface public void salvar(String nome, String tipo, String texto) {
+      runOnUiThread(() -> {
+        aSalvar = texto;
+        try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR); }
+        catch (Exception e) { aSalvar = null; responde("salvo", null, "Este celular não deixou escolher onde salvar."); }
+      });
+    }
+
+    /** Só lê páginas das lojas conhecidas, inclusive depois de cada desvio. */
+    @JavascriptInterface public void ler(String id, String endereco) {
+      fundo.execute(() -> {
+        HttpURLConnection c = null;
+        try {
+          URL u = new URL(endereco);
+          for (int i = 0; i < 6; i++) {
+            if (!lojaConhecida(u)) throw new Exception("loja desconhecida");
+            c = (HttpURLConnection) u.openConnection();
+            c.setInstanceFollowRedirects(false); c.setConnectTimeout(10000); c.setReadTimeout(12000);
+            c.setRequestProperty("User-Agent", agente); c.setRequestProperty("Accept", "text/html,application/json;q=0.9,*/*;q=0.8"); c.setRequestProperty("Accept-Language", "pt-BR,pt;q=0.9");
+            int k = c.getResponseCode();
+            if (k >= 300 && k < 400 && c.getHeaderField("Location") != null) { u = new URL(u, c.getHeaderField("Location")); c.disconnect(); continue; }
+            if (k >= 400) throw new Exception("http " + k);
+            String t = String.valueOf(c.getContentType()).toLowerCase(Locale.ROOT);
+            Charset cs = t.contains("iso-8859-1") ? StandardCharsets.ISO_8859_1 : StandardCharsets.UTF_8;
+            try (InputStream e = c.getInputStream()) { responde(id, new String(tudo(e, 4000000), cs), null); }
+            return;
+          }
+          throw new Exception("muitos desvios");
+        } catch (Exception e) { responde(id, null, String.valueOf(e.getMessage())); }
+        finally { if (c != null) c.disconnect(); }
+      });
+    }
+  }
+
+  static byte[] tudo(InputStream e, int max) throws java.io.IOException {
+    ByteArrayOutputStream s = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n;
+    while (s.size() < max && (n = e.read(b)) > 0) s.write(b, 0, n);
+    return s.toByteArray();
+  }
+
+  @Override protected void onActivityResult(int p, int r, Intent d) {
+    super.onActivityResult(p, r, d);
+    if (p != SALVAR) return;
+    String t = aSalvar; aSalvar = null;
+    if (r != RESULT_OK || d == null || d.getData() == null || t == null) return;
+    try (OutputStream s = getContentResolver().openOutputStream(d.getData(), "wt")) { s.write(t.getBytes(StandardCharsets.UTF_8)); responde("salvo", "ok", null); }
+    catch (Exception e) { responde("salvo", null, "Não consegui salvar o arquivo."); }
+  }
+}
