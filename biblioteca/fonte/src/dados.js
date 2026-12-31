@@ -132,12 +132,17 @@ export function mesmoLivro(liv, titulo, autores) {
 // Preço lido da página da loja. Só devolve quando há um valor claro.
 export function lerPreco(txt) {
   const num = s => { s = String(s).replace(/[^\d.,]/g, ''); if (/,\d{1,2}$/.test(s)) s = s.replace(/\./g, '').replace(',', '.'); else s = s.replace(/,/g, ''); const n = parseFloat(s); return n > 3 && n < 5000 ? n : null; };
-  let m = txt.match(/(?:product:price:amount|og:price:amount)["'][^>]*content=["']([\d.,]+)/i) || txt.match(/itemprop=["']price["'][^>]*content=["']([\d.,]+)/i) || txt.match(/"@type"\s*:\s*"(?:Aggregate)?Offer"[^}]*?"(?:price|lowPrice)"\s*:\s*"?([\d.,]+)/i);
+  // Amazon: o preço a pagar vem marcado; sem isso, o preço de capa riscado passaria na frente.
+  let m = txt.match(/twister-plus-buying-options-price-data[\s\S]{0,600}?"priceAmount"\s*:\s*([\d.]+)/); if (m && +m[1] > 3) return Math.round(+m[1] * 100) / 100;
+  m = txt.match(/\{priceToPay\}[^>]*>\s*R\$(?:&nbsp;|\s)*([\d.]+,\d{2})/); if (m) return num(m[1]);
+  m = txt.match(/(?:product:price:amount|og:price:amount)["'][^>]*content=["']([\d.,]+)/i) || txt.match(/itemprop=["']price["'][^>]*content=["']([\d.,]+)/i) || txt.match(/"@type"\s*:\s*"(?:Aggregate)?Offer"[^}]*?"(?:price|lowPrice)"\s*:\s*"?([\d.,]+)/i);
   if (m) return num(m[1]);
-  const re = /R\$\s*([\d.]+)\s*,\s*(\d{2})/g; let r;
+  if (/<html|<div|<span/i.test(txt)) txt = txt.replace(/<(script|style)\b[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]*>/g, ' ');
+  txt = txt.replace(/&nbsp;|&#160;/g, ' ').replace(/[ \t\r\n\u00a0]+/g, ' ');
+  const re = /R\$\s*([\d.]+)\s*,\s*(\d{2})/g; let r, ult = 0;
   while ((r = re.exec(txt))) {
-    const antes = txt.slice(Math.max(0, r.index - 32), r.index).toLowerCase(), depois = txt.slice(re.lastIndex, re.lastIndex + 12).toLowerCase();
-    if (/\d\s*x\s*(de)?\s*$|frete|entrega|economi|cupom|acima de|a partir|~~\s*$|\bde:?\s*$|cashback|parcela/.test(antes) || /^\s*(~~|de desconto|off)/.test(depois)) continue;
+    const antes = txt.slice(Math.max(ult, r.index - 32), r.index).toLowerCase(), depois = txt.slice(re.lastIndex, re.lastIndex + 12).toLowerCase(); ult = re.lastIndex;
+    if (/\d\s*x\s*(de)?\s*$|frete|entrega|economi|cupom|acima de|a partir|~~$|\bde:?\s*$|cashback|parcela/.test(antes) || /^\s*(~~|de desconto|off)/.test(depois)) continue;
     const v = num(r[1] + ',' + r[2]); if (v) return v;
   }
   return null;

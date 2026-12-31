@@ -1,3 +1,4 @@
+import { lerPreco as lerPreco } from '../src/dados.js';
 import * as d from '../src/dados.js';import assert from 'assert';
 const s=d.semente(),L=Object.values(s.livros);assert.equal(L.length,24);
 const c=g=>L.filter(l=>l.grupo===g).length;assert.deepEqual([c('g1'),c('g2'),c('g3'),c('g4')],[3,2,15,4]);assert.equal(s.livros.l03.sub,'s1');
@@ -10,4 +11,10 @@ assert.equal(d.isbn13('8578601955'),'9788578601959');assert.equal(d.isbn10('9788
 assert.equal(d.lerPreco('Frete R$ 12,90 ... 3x de R$ 20,00 Preço R$ 1.044,90'),1044.9);assert.equal(d.lerPreco('De: R$ 69,90 Por R$ 45,30'),45.3);assert.equal(d.lerPreco('<meta property="product:price:amount" content="39.90">'),39.9);assert.equal(d.lerPreco('nada'),null);
 assert(d.mesmoLivro({titulo:'Teologia Sistemática',autor:'Wayne Grudem'},'Teologia Sistemática (Grudem): 2ª ed',['Wayne A. Grudem']));assert(!d.mesmoLivro({titulo:'Teologia Sistemática',autor:'Wayne Grudem'},'Teologia sistemática ao alcance de todos',['Wayne Grudem']));assert(!d.mesmoLivro({titulo:'O Peregrino',autor:'John Bunyan'},'O Peregrino',['John Piper']));
 assert.equal(d.ritmo([],24,'2026-12-31T12:00').tipo,'antes');assert.equal(d.ritmo(['2027-01-10'],24,'2027-01-31T12:00').tipo,'ok');assert.equal(d.sequencia({'2027-01-01':1,'2027-01-02':1},'2027-01-03'),2);
-assert(d.csv([['=SOMA(1)','a"b']]).includes('"\'=SOMA(1)";"a""b"'));console.log('contas: ok');
+assert(d.csv([['=SOMA(1)','a"b']]).includes('"\'=SOMA(1)";"a""b"'));{ const e = (a, b) => { if (a !== b) { console.log('ERRO preço', a, b); process.exit(1); } };
+  e(lerPreco('<html><span class="basis">De: <span class="a-offscreen">R$69,90</span></span><div class="twister-plus-buying-options-price-data">{"g":[{"displayPrice":"R$ 38,97","priceAmount":38.97}]}</div>'), 38.97);
+  e(lerPreco('<html><span data-pricetopay-savings-label="{priceToPay} com {savings} de desconto" class="x"> R$&nbsp;38,97 com 44 por cento </span>'), 38.97);
+  e(lerPreco('<div>De: <s><span>R$ 69,90</span></s></div><div>Por <b>R$</b>&nbsp;<b>41,50</b> ou 3x de <b>R$ 13,83</b></div>'), 41.5);
+  e(lerPreco('<html><script>var a="R$ 9,99"</script><p>Frete R$ 12,00</p><p>R$ 1.234,56</p>'), 1234.56);
+  e(lerPreco('Preço ~~R$ 80,00~~ R$ 55,00'), 55); }
+console.log('contas: ok');
