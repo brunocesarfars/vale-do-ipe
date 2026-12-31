@@ -33,7 +33,7 @@ tenta('livros',lambda:js("document.querySelectorAll('.livro').length"))
 L="new Promise(ok=>{const a=window.__nativo;window.__nativo=(i,v,e)=>{if(i!=='zz')return a(i,v,e);window.__nativo=a;ok(e?'ERRO '+e:v.length+' letras; '+F(v))};Nativo.ler('zz','%s')})"
 tenta('loja desconhecida',lambda:js("(()=>{const F=v=>v.slice(0,50);return "+L%'https://example.com/'+"})()"))
 tenta('Martins Fontes',lambda:js("(()=>{const F=v=>{try{const j=JSON.parse(v);return j.length+' livros, '+j[0].productName+', R$ '+j[0].items[0].sellers[0].commertialOffer.Price}catch(e){return v.slice(0,80)}};return "+L%'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search/manso%20e%20humilde?_from=0&_to=2'+"})()"))
-tenta('Amazon',lambda:js("(()=>{const F=v=>(v.match(/R\\$[^<]{1,12}/g)||[]).slice(0,4).join('|')+' pagar='+(v.match(/"priceAmount":[\\d.]+/g)||[]).slice(0,3).join('|')+' titulo='+(v.match(/<title[^>]*>([^<]*)/)||[])[1];return "+L%'https://www.amazon.com.br/dp/6556894389'+"})()"))
+tenta('Amazon',lambda:js("(()=>{const F=v=>(v.match(/R\\$[^<]{1,12}/g)||[]).slice(0,4).join('|')+' pagar='+(v.match(/priceAmount.:[\\d.]+/g)||[]).slice(0,3).join('|')+' titulo='+(v.match(/<title[^>]*>([^<]*)/)||[])[1];return "+L%'https://www.amazon.com.br/dp/6556894389'+"})()"))
 for u in ['https://www.amazon.com.br/dp/6556894389','https://www.amazon.com.br/dp/8578276280','https://www.martinsfontespaulista.com.br/manso-e-humilde-928284/p']:
     tenta('abre livro',lambda:toca('[data-v=l01][data-a=abre]'));time.sleep(1)
     tenta('cola link',lambda:js("(()=>{const e=document.querySelector('#link');e.value='"+u+"';e.dispatchEvent(new Event('input',{bubbles:true}));return 'ok'})()"));time.sleep(22)
