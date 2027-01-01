@@ -1,3 +1,5 @@
+import sys;sys.path.insert(0,'/home/claude/bib/testes')
+from pega import pega,naFila
 import json,subprocess,time,urllib.request,sys,re
 from playwright.sync_api import sync_playwright
 import sys;sys.path.insert(0,"/home/claude/bib/testes")
@@ -50,10 +52,10 @@ try:
     toca(B,'[data-v=l01][data-a=abre]');B.fill('#link','https://livropirata.net/a');B.wait_for_timeout(800);ok('loja desconhecida recusada','Loja não reconhecida' in B.inner_text('.fc-corpo'));B.fill('#link','https://www.amazon.com.br/dp/6556894389');B.wait_for_timeout(1500);ok('botão mostra a loja','Ver na loja · amazon.com.br' in B.inner_text('.fc-corpo'));ok('sem leitura da loja, avisa','não deixou ler' in B.inner_text('.fc-corpo'));B.fill('#preco','59,90');B.press('#preco','Enter');B.fill('#tags','Graça, vida cristã');B.press('#tags','Enter');B.wait_for_timeout(300);toca(B,'[data-a=prox]');toca(B,'[data-a=fecha]')
     Fr.wait_for_timeout(900);d=banco()['biblioteca']['casa'];ok('preço, tags e fila no banco',d['livros']['l01']['preco']==59.9 and d['livros']['l01']['tags']==['graça','vida cristã'] and d['fila']==['l01'])
     # sincronizacao no meio da escolha nao pode desfazer o que ainda nao foi salvo
-    toca(B,'[data-a=fila]');B.select_option('#fa','l04');B.evaluate("document.activeElement.blur()");toca(Fr,'[data-v=l12][data-a=abre]');toca(Fr,'[data-a=fav]');toca(Fr,'[data-a=fecha]');B.wait_for_timeout(1200);ok('escolha da fila resiste à sincronização',B.input_value('#fa')=='l04');toca(B,'[data-a=fecha]')
+    toca(B,'[data-a=fila]');toca(B,'#folha [data-a=fa]');toca(B,'#escolhe [data-a=ee][data-v=l04]');toca(Fr,'[data-v=l12][data-a=abre]');toca(Fr,'[data-a=fav]');toca(Fr,'[data-a=fecha]');B.wait_for_timeout(1200);ok('escolha da fila resiste à sincronização','1 livro' in B.inner_text('#ef') and B.locator('.er.on').count()==1);toca(B,'[data-a=xesc]');toca(B,'[data-a=fecha]')
     toca(B,'[data-v=l08][data-a=abre]');toca(B,'[data-a=edita]');B.fill('#et','Título pela metade');B.evaluate("document.activeElement.blur()");toca(Fr,'[data-v=l12][data-a=abre]');toca(Fr,'[data-a=fav]');toca(Fr,'[data-a=fecha]');B.wait_for_timeout(1200);ok('título digitado resiste à sincronização',B.input_value('#et')=='Título pela metade');toca(B,'[data-a=fecha]')
     # fila: arrastar
-    toca(B,'[data-a=fila]');B.select_option('#fa','l04');toca(B,'[data-a=fa]');B.select_option('#fa','l06');toca(B,'[data-a=fa]');B.wait_for_timeout(700);a=B.locator('.alca').nth(2).bounding_box();z=B.locator('.fila li').nth(0).bounding_box();B.mouse.move(a['x']+15,a['y']+20);B.mouse.down();B.mouse.move(a['x']+15,z['y']+30,steps=5);B.mouse.move(a['x']+15,z['y']+4,steps=3);B.mouse.up();B.wait_for_timeout(900);ok('fila reordenada arrastando',banco()['biblioteca']['casa']['fila'][0]=='l06');B.screenshot(path='/tmp/s_fila.png');toca(B,'[data-a=fecha]')
+    toca(B,'[data-a=fila]');naFila(B,'l04','l06');B.wait_for_timeout(700);a=B.locator('.alca').nth(2).bounding_box();z=B.locator('.fila li').nth(0).bounding_box();B.mouse.move(a['x']+15,a['y']+20);B.mouse.down();B.mouse.move(a['x']+15,z['y']+30,steps=5);B.mouse.move(a['x']+15,z['y']+4,steps=3);B.mouse.up();B.wait_for_timeout(900);ok('fila reordenada arrastando',banco()['biblioteca']['casa']['fila'][0]=='l06');B.screenshot(path='/tmp/s_fila.png');toca(B,'[data-a=fecha]')
     # capítulo sem %
     toca(Fr,'[data-v=l09][data-a=abre]');Fr.fill('#capitulo','3');Fr.press('#capitulo','Enter');Fr.wait_for_timeout(300);toca(Fr,'[data-a=fecha]');x=Fr.inner_text('[data-v=l09][data-a=abre]');ok('capítulo não inventa %','cap. 3' in x and '%' not in x)
     # offline

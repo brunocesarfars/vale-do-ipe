@@ -1,3 +1,5 @@
+import sys;sys.path.insert(0,'/home/claude/bib/testes')
+from pega import pega,naFila
 # A mesma pessoa no celular e no tablet: o arquivo e o ponto da leitura passam de um para o outro; a outra pessoa não recebe.
 import json,subprocess,time,urllib.request,re
 from playwright.sync_api import sync_playwright
@@ -28,7 +30,7 @@ try:
     def poe(g,nome,livro,antes=None):
         t(g,'[data-a=menu]')
         with g.expect_file_chooser() as fc: t(g,'[data-v="acao:importa"]')
-        fc.value.set_files(nome);g.wait_for_selector('#qlv');g.select_option('#qlv',livro);antes and antes();t(g,'[data-a=squal]')
+        fc.value.set_files(nome);g.wait_for_selector('[data-v=qlv]');pega(g,'#qlv',livro);antes and antes();t(g,'[data-a=squal]')
     def fecha(g):
         while g.locator('.fc-topo [data-a=fecha]').count(): t(g,'.fc-topo [data-a=fecha]')
     A=cel('B','bruno');F=cel('F','fran');A.set_default_timeout(15000)
@@ -61,7 +63,7 @@ try:
     t(A,'[data-a=conta]:visible');A.screenshot(path=S+'en4.png');t(A,'label:has(#enviatudo)');fecha(A);poe(A,ep,'l03');A.wait_for_timeout(300);ok('com a chave ligada, vai sozinho',espera(lambda:arqs(F).get('l03')==tam),arqs(F));fecha(A)
     poe(A,'/tmp/livros/grande.pdf','l05');fecha(A);ok('arquivo próprio da Fran não é trocado',espera(lambda:dF()['fran'].get('recebi',{}).get('l05')) and arqs(F)['l05']==tam,arqs(F))
     with A.expect_file_chooser() as fc: t(A,'[data-a=menu]');t(A,'[data-v="acao:importa"]')
-    fc.value.set_files(ep);A.wait_for_selector('#qlv');A.select_option('#qlv','l06');ok('a chave já vem marcada ao guardar',A.is_checked('#qenv'));A.screenshot(path=S+'en5.png');t(A,'label:has(#qenv)');t(A,'[data-a=squal]');A.wait_for_timeout(4000);ok('desmarcado, este não vai','l06' not in arqs(F) and arqs(A).get('l06')==tam,(arqs(F),arqs(A)));fecha(A)
+    fc.value.set_files(ep);A.wait_for_selector('[data-v=qlv]');pega(A,'#qlv','l06');ok('a chave já vem marcada ao guardar',A.is_checked('#qenv'));A.screenshot(path=S+'en5.png');t(A,'label:has(#qenv)');t(A,'[data-a=squal]');A.wait_for_timeout(4000);ok('desmarcado, este não vai','l06' not in arqs(F) and arqs(A).get('l06')==tam,(arqs(F),arqs(A)));fecha(A)
     ok('nada volta para o Bruno nem se repete',not dF()['bruno'].get('envio') and not dF()['fran'].get('envio'),dF()['fran'].get('envio'));ok('dias de leitura intactos',all(k[:2]=='20' for p in('bruno','fran') for k in json.loads(A.evaluate("localStorage['biblioteca.v1.base']"))['dias'].get(p,{})),'')
     F2=cel('F','fran',1280,800,False);ok('chega também ao outro aparelho da Fran',espera(lambda:arqs(F2).get('l02')==tg and arqs(F2).get('l03')==tam,60),arqs(F2))
     fecha(A);T.set_viewport_size({'width':800,'height':1280})

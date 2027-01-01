@@ -1,3 +1,5 @@
+import sys;sys.path.insert(0,'/home/claude/bib/testes')
+from pega import pega,naFila
 import subprocess,time,re,json,sys
 sys.path.insert(0,'/home/claude/bib/testes')
 from playwright.sync_api import sync_playwright
@@ -43,7 +45,7 @@ try:
     # recarrega: arquivo continua
     g.reload();g.wait_for_timeout(900);t('.nav [data-v=estante]');ok('arquivo continua depois de fechar o app',g.locator('.sarq').count()==1)
     # PDF
-    arq('O Peregrino.pdf',imp);ok('PDF de livro fora da estante vira livro novo',g.input_value('#qlv')=='' or g.input_value('#qlv')!='l02',g.input_value('#qlv'));g.select_option('#qlv','');t('[data-a=squal]');g.wait_for_timeout(700);tx=g.inner_text('.fc-corpo');ok('título, autor e páginas vêm do PDF','O Peregrino' in tx and 'John Bunyan' in tx and '40 páginas' in tx,tx[:200])
+    arq('O Peregrino.pdf',imp);ok('PDF de livro fora da estante vira livro novo',g.input_value('#qlv')=='' or g.input_value('#qlv')!='l02',g.input_value('#qlv'));pega(g,'#qlv','');t('[data-a=squal]');g.wait_for_timeout(700);tx=g.inner_text('.fc-corpo');ok('título, autor e páginas vêm do PDF','O Peregrino' in tx and 'John Bunyan' in tx and '40 páginas' in tx,tx[:200])
     t('[data-a=lerarq]');g.wait_for_selector('.lt-espera',state='hidden');g.wait_for_timeout(900);f('c1pdf');ok('PDF original na página 1',num()=='1 de 40',num());ok('página desenhada com texto por cima',g.locator('.lt-pg canvas').count()>=1 and g.locator('.textLayer span').count()>10)
     g.evaluate("document.querySelector('.lt-pdf').scrollTop=document.querySelectorAll('.lt-pg')[11].offsetTop");g.wait_for_timeout(900);ok('rola até a 12',num()=='12 de 40' and 'Parte 2' in g.inner_text('.lt-cap'),num());g.evaluate("0");g.touchscreen.tap(195,400);g.wait_for_timeout(90);g.touchscreen.tap(195,400);g.wait_for_timeout(900);ok('dois toques ampliam',g.evaluate("document.querySelector('.lt-tira').offsetWidth")==780,g.evaluate("document.querySelector('.lt-tira').offsetWidth"));ok('continua na mesma página ampliada',num()=='12 de 40',num());f('c2zoom');g.touchscreen.tap(195,400);g.wait_for_timeout(90);g.touchscreen.tap(195,400);g.wait_for_timeout(700)
     if g.locator('#leitor.limpo').count(): toca(195,400)
@@ -53,9 +55,9 @@ try:
     t('[data-l=busca]');g.fill('.lt-busca input','Página 33, paragrafo 1');g.press('.lt-busca input','Enter');g.wait_for_timeout(1800);ok('busca no PDF sem acento',g.locator('.lt-res button').count()==1,g.inner_text('.lt-res')[:200]);t('.lt-res button');g.wait_for_timeout(700);ok('vai à página achada',num()=='33 de 40',num())
     g.evaluate("(()=>{const c=JSON.parse(localStorage['biblioteca.v1.crono']);c.ini-=5*60000;localStorage['biblioteca.v1.crono']=JSON.stringify(c)})()");g.go_back();g.wait_for_timeout(700);ok('PDF devolve a página exata',g.input_value('#crate')=='33' and g.input_value('#crde')=='1',(g.input_value('#crde'),g.input_value('#crate')));t('[data-a=scrono]');g.wait_for_timeout(300);ok('livro passou a Lendo',g.evaluate("Object.values(JSON.parse(localStorage['biblioteca.v1.estado']||'{}')?.S?.pessoal?.bruno||{}).length>=0"))
     # escaneado e script
-    arq('escaneado.pdf',imp);g.select_option('#qlv','l05');t('[data-a=squal]');g.wait_for_timeout(600);t('[data-a=lerarq]');g.wait_for_selector('.lt-espera',state='hidden');g.wait_for_timeout(600);t('[data-l=modo]');g.wait_for_timeout(700);ok('PDF de fotos explica que não tem texto','fotos das páginas' in toast() and g.locator('.lt-pdf').count()==1,toast());t('[data-l=sair]');t('.fc-topo [data-a=fecha]') if g.locator('.painel').count() else None
-    arq('script.epub',imp);g.select_option('#qlv','l03');t('[data-a=squal]');g.wait_for_timeout(600);t('[data-a=lerarq]');g.wait_for_selector('.lt-espera',state='hidden');g.wait_for_timeout(600);ok('código escondido no ebook não roda',g.evaluate('window.INVADIU')is None);t('[data-l=sair]');t('.fc-topo [data-a=fecha]')
-    arq('notas soltas.txt',imp);g.select_option('#qlv','l04');t('[data-a=squal]');g.wait_for_timeout(600);t('[data-a=lerarq]');g.wait_for_selector('.lt-espera',state='hidden');g.wait_for_timeout(600);ok('TXT abre com acentos','misericórdia' in fr('d.body.innerText'));t('[data-l=sair]')
+    arq('escaneado.pdf',imp);pega(g,'#qlv','l05');t('[data-a=squal]');g.wait_for_timeout(600);t('[data-a=lerarq]');g.wait_for_selector('.lt-espera',state='hidden');g.wait_for_timeout(600);t('[data-l=modo]');g.wait_for_timeout(700);ok('PDF de fotos explica que não tem texto','fotos das páginas' in toast() and g.locator('.lt-pdf').count()==1,toast());t('[data-l=sair]');t('.fc-topo [data-a=fecha]') if g.locator('.painel').count() else None
+    arq('script.epub',imp);pega(g,'#qlv','l03');t('[data-a=squal]');g.wait_for_timeout(600);t('[data-a=lerarq]');g.wait_for_selector('.lt-espera',state='hidden');g.wait_for_timeout(600);ok('código escondido no ebook não roda',g.evaluate('window.INVADIU')is None);t('[data-l=sair]');t('.fc-topo [data-a=fecha]')
+    arq('notas soltas.txt',imp);pega(g,'#qlv','l04');t('[data-a=squal]');g.wait_for_timeout(600);t('[data-a=lerarq]');g.wait_for_selector('.lt-espera',state='hidden');g.wait_for_timeout(600);ok('TXT abre com acentos','misericórdia' in fr('d.body.innerText'));t('[data-l=sair]')
     t('.abas [data-v=livro]');t('[data-a=xarq]');t('[data-a=sim]');g.wait_for_timeout(500);ok('remover arquivo mantém o livro','Escolher arquivo' in g.inner_text('.fc-corpo'));f('d1semarq')
     ok('nenhum erro de código',not er,er);print([x for x in lg if 'ERR_FAILED' not in x][:6])
 except Exception as e: n[1]+=1;print('FALHOU no meio:',str(e)[:900])

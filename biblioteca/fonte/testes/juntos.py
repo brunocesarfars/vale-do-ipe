@@ -1,3 +1,5 @@
+import sys;sys.path.insert(0,'/home/claude/bib/testes')
+from pega import pega,naFila
 # Dois celulares: plano a dois, cronômetro, conversa com trava de spoiler, calendário e retrospectiva.
 import json,subprocess,time,urllib.request,re,base64,io,datetime
 from playwright.sync_api import sync_playwright
@@ -30,7 +32,7 @@ try:
     def fecha(g): toca(g,'[data-a=fecha]')
     cb,B=cel('B','bruno');cf,F=cel('F','fran')
     # plano
-    toca(B,'.convite');B.select_option('#plv','l02');toca(B,'[data-a=pldur][data-v="14"]');t=T(B);ok('plano calcula páginas por dia (192 em 14 = 14)','Bruno: 14 páginas por dia' in t and 'Fran: 14 páginas por dia' in t);ok('plano sem rolagem horizontal',larg(B));B.screenshot(path='/tmp/j_plano.png')
+    toca(B,'.convite');pega(B,'#plv','l02');toca(B,'[data-a=pldur][data-v="14"]');t=T(B);ok('plano calcula páginas por dia (192 em 14 = 14)','Bruno: 14 páginas por dia' in t and 'Fran: 14 páginas por dia' in t);ok('plano sem rolagem horizontal',larg(B));B.screenshot(path='/tmp/j_plano.png')
     toca(B,'[data-a=splano]');anda(B,F);pl=banco()['casa']['plano'];ok('plano no banco',pl['livro']=='l02' and pl['ini']=='2027-01-10' and pl['fim']=='2027-01-23' and pl['de']=={'bruno':0,'fran':0});ok('plano aparece para a Fran','Os Quatro Amores' in T(F,'.plano') and 'hoje, até a página 14: faltam 14' in T(F,'.plano'))
     # cronometro
     toca(F,'.nav [data-a=ler]');toca(F,'.res [data-a=crono][data-v=l02]');ok('cronômetro aberto e livro em leitura','Os Quatro Amores' in T(F,'.imersa'));F.clock.run_for(65000);ok('conta o tempo',re.match(r'1:0\d',F.inner_text('[data-rel]')) is not None);toca(F,'[data-a=pausa]');x=F.inner_text('[data-rel]');F.clock.run_for(60000);ok('pausa segura o tempo',F.inner_text('[data-rel]')==x);toca(F,'[data-a=pausa]');F.clock.run_for(19*60000);F.screenshot(path='/tmp/j_crono.png')

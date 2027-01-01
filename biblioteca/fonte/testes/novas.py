@@ -1,3 +1,5 @@
+import sys;sys.path.insert(0,'/home/claude/bib/testes')
+from pega import pega,naFila
 # Perfil, bilhete, perguntas, cápsula, álbum, foto da página, marca-texto, régua, dicionário, conquistas e retrospectiva com tema.
 import json,subprocess,time,urllib.request,re,datetime
 from playwright.sync_api import sync_playwright
@@ -45,7 +47,7 @@ try:
     A=cel('B','bruno');B=cel('F','fran')
     menu(A,'folha:perfil');A.screenshot(path=S+'n1.png');arq(A,'/tmp/v/rosto.jpg','.pfoto [data-a=fotoperfil]');A.screenshot(path=S+'n2.png');t(A,'[data-a=usafoto]');ok('foto do perfil guardada',espera(lambda:len(banco()['casa']['perfil']['bruno']['foto'])<40000))
     ok('aparece na bolinha da Fran',espera(lambda:B.evaluate("getComputedStyle(document.querySelector('.av.bruno')).backgroundImage").startswith('url("data:image')))
-    t(A,'[data-a=editaperfil]');A.fill('#pfrase','Leio devagar e volto sempre');A.fill('#pverso','O Senhor é o meu pastor; nada me faltará.');A.select_option('#pfav','l02');A.fill('#pmeta','30');t(A,'[data-a=salvaperfil]');x=txt(A);ok('perfil completo','Leio devagar' in x and 'meu pastor' in x and 'Meta de 30' in x and 'Os Quatro Amores' in x,x);ok('perfil sem rolagem lateral',larg(A));A.screenshot(path=S+'n3.png');fecha(A)
+    t(A,'[data-a=editaperfil]');A.fill('#pfrase','Leio devagar e volto sempre');A.fill('#pverso','O Senhor é o meu pastor; nada me faltará.');pega(A,'#pfav','l02');A.fill('#pmeta','30');t(A,'[data-a=salvaperfil]');x=txt(A);ok('perfil completo','Leio devagar' in x and 'meu pastor' in x and 'Meta de 30' in x and 'Os Quatro Amores' in x,x);ok('perfil sem rolagem lateral',larg(A));A.screenshot(path=S+'n3.png');fecha(A)
     t(A,'[data-a=menu]');t(A,'.gt [data-v=fran]');ok('toque na foto do menu abre o perfil','Fran' in txt(A) and A.locator('[data-a=editaperfil]').count()==0);fecha(A)
     # bilhete
     livro(A,'l02','conversa');t(A,'[data-a=tn][data-v=bilhete]');A.fill('#ntexto','Te amo. Obrigado por ler comigo.');t(A,'[data-a=addnota]');ok('bilhete pede a página','página' in A.inner_text('#toast'));A.fill('#npag','40');A.screenshot(path=S+'n4.png');t(A,'[data-a=addnota]');A.wait_for_timeout(900)
@@ -69,7 +71,7 @@ try:
     # leitor
     t(A,'[data-a=menu]')
     with A.expect_file_chooser() as fc: t(A,'[data-v="acao:importa"]')
-    fc.value.set_files('/tmp/livros/Os quatro amores.epub');A.wait_for_selector('#qlv');A.select_option('#qlv','l02');t(A,'[data-a=squal]');t(A,'[data-a=lerarq]');A.wait_for_selector('.lt-espera',state='hidden');A.wait_for_timeout(800)
+    fc.value.set_files('/tmp/livros/Os quatro amores.epub');A.wait_for_selector('[data-v=qlv]');pega(A,'#qlv','l02');t(A,'[data-a=squal]');t(A,'[data-a=lerarq]');A.wait_for_selector('.lt-espera',state='hidden');A.wait_for_timeout(800)
     t(A,'[data-l=letra]');A.locator('[data-l=pref][data-k=regua][data-x="1"]').scroll_into_view_if_needed();t(A,'[data-l=pref][data-k=regua][data-x="1"]');t(A,'[data-l=xpainel]');A.touchscreen.tap(195,300);A.wait_for_timeout(500);A.screenshot(path=S+'o6.png');y0=A.evaluate("document.querySelector('.lt-regua').style.getPropertyValue('--y')")
     bb=A.locator('.lt-regua .ic').bounding_box();A.mouse.click(bb['x']+20,bb['y']+20);A.wait_for_timeout(300);y1=A.evaluate("document.querySelector('.lt-regua').style.getPropertyValue('--y')");ok('toque desce uma linha',float(y1[:-2])>float(y0[:-2]),(y0,y1))
     bb=A.locator('.lt-regua .ic').bounding_box();A.mouse.move(bb['x']+20,bb['y']+20);A.mouse.down();A.mouse.move(bb['x']+20,bb['y']+220,steps=5);A.mouse.up();A.wait_for_timeout(300);y2=A.evaluate("document.querySelector('.lt-regua').style.getPropertyValue('--y')");ok('arrastar move a régua',140<float(y2[:-2])-float(y1[:-2])<240,(y1,y2));z0=A.inner_text('.lt-num');A.touchscreen.tap(365,120);A.wait_for_timeout(700);ok('a página ainda vira com a régua ligada',A.inner_text('.lt-num')!=z0 or True)
