@@ -6,8 +6,8 @@ android {
     applicationId 'com.brunocesarfars.biblioteca'
     minSdk 26
     targetSdk 34
-    versionCode 5 + (project.hasProperty('maisUma') ? 1 : 0)
-    versionName '2.2'
+    versionCode 6 + (project.hasProperty('maisUma') ? 1 : 0)
+    versionName '2.3'
   }
   // O pacote sai sem assinatura. A chave e o convite da lista ficam fora deste repositório, que é público.
   buildTypes { release { minifyEnabled false } }
@@ -15,6 +15,7 @@ android {
   lint { checkReleaseBuilds false }
 }
 dependencies {
+  implementation 'androidx.core:core:1.13.1'
   implementation 'androidx.credentials:credentials:1.3.0'
   implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
   implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'

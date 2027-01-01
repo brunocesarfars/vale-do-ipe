@@ -4,7 +4,9 @@
   <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
   <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION"/>
-  <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+  <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
+  <queries><intent><action android:name="android.media.action.IMAGE_CAPTURE"/></intent><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
   <application android:label="Biblioteca" android:icon="@mipmap/ic_launcher" android:theme="@style/Tema"
     android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="false">
     <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui"/>
@@ -14,6 +16,9 @@
       <intent-filter android:label="Abrir na Biblioteca"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content"/><data android:mimeType="application/pdf"/><data android:mimeType="application/epub+zip"/><data android:mimeType="application/x-mobipocket-ebook"/><data android:mimeType="application/vnd.amazon.ebook"/><data android:mimeType="application/vnd.amazon.mobi8-ebook"/><data android:mimeType="application/x-fictionbook+xml"/></intent-filter>
       <intent-filter android:label="Abrir na Biblioteca"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="application/pdf"/><data android:mimeType="application/epub+zip"/><data android:mimeType="application/x-mobipocket-ebook"/><data android:mimeType="application/vnd.amazon.ebook"/><data android:mimeType="application/vnd.amazon.mobi8-ebook"/><data android:mimeType="application/x-fictionbook+xml"/></intent-filter>
     </activity>
+    <receiver android:name=".Quadro" android:exported="true" android:label="Livro atual"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/quadro"/></receiver>
+    <service android:name=".Vigia" android:permission="android.permission.BIND_JOB_SERVICE" android:exported="false"/>
+    <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.arquivos" android:exported="false" android:grantUriPermissions="true"><meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/arquivos"/></provider>
     <receiver android:name=".Atualiza" android:exported="false"/>
   </application>
 </manifest>

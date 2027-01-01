@@ -50,6 +50,8 @@ public class Tela extends Activity {
   static final int SALVAR = 7, ESCOLHER = 8;
   static final String ORIGEM = "https://brunocesarfars.github.io", RECEBIDO = "https://arquivo.biblioteca.invalid/livro";
   private android.webkit.ValueCallback<Uri[]> escolha;
+  private Uri fotoNova;
+  private String pedeAviso;
   private volatile Uri recebido;
   private volatile String nomeRecebido;
   private android.speech.tts.TextToSpeech voz;
@@ -88,6 +90,7 @@ public class Tela extends Activity {
       @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> c, FileChooserParams p) {
         if (escolha != null) escolha.onReceiveValue(null);
         escolha = c; ocupado = true;
+        String[] t = p.getAcceptTypes(); if (t != null && t.length > 0 && t[0].startsWith("image/")) { try { pegaFoto(); return true; } catch (Exception e) { } }
         try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ESCOLHER); } catch (Exception e) { escolha = null; return false; }
         return true;
       }
@@ -123,6 +126,16 @@ public class Tela extends Activity {
     web.loadDataWithBaseURL(null, "<html lang=pt-BR><meta name=viewport content='width=device-width'><body style='margin:0;background:#F9F6EF;color:#26241F;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font:18px/1.5 serif'><b>A Biblioteca não conseguiu abrir</b><span style='padding:0 28px'>Confira a internet e toque em Recarregar. O que você já marcou continua guardado.</span><a href='" + BASE + "' style='background:#1F4A38;color:#fff;border-radius:10px;padding:14px 24px;font:600 17px sans-serif;text-decoration:none'>Recarregar</a></body></html>", "text/html", "utf-8", null);
   }
 
+  /** Câmera e galeria na mesma escolha. */
+  private void pegaFoto() {
+    java.io.File d = new java.io.File(getCacheDir(), "foto"), f = new java.io.File(d, "nova.jpg"); d.mkdirs(); f.delete(); fotoNova = androidx.core.content.FileProvider.getUriForFile(this, getPackageName() + ".arquivos", f);
+    Intent cam = new Intent(android.provider.MediaStore.ACTION_IMAGE_CAPTURE).putExtra(android.provider.MediaStore.EXTRA_OUTPUT, fotoNova).addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_READ_URI_PERMISSION); cam.setClipData(android.content.ClipData.newRawUri("foto", fotoNova));
+    Intent e = Intent.createChooser(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), "Foto");
+    if (cam.resolveActivity(getPackageManager()) != null) e.putExtra(Intent.EXTRA_INITIAL_INTENTS, new android.os.Parcelable[] { cam });
+    startActivityForResult(e, ESCOLHER);
+  }
+  @Override public void onRequestPermissionsResult(int p, String[] n, int[] r) { super.onRequestPermissionsResult(p, n, r); if (pedeAviso != null) { responde(pedeAviso, getSystemService(android.app.NotificationManager.class).areNotificationsEnabled() ? "sim" : "nao", null); pedeAviso = null; } }
+
   private void guardaRecebido(Intent i) {
     if (i == null) return;
     Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : null;
@@ -150,8 +163,8 @@ public class Tela extends Activity {
     if (v.isEmpty()) return g.getString("c", ""); if (!v.equals(g.getString("c", ""))) g.edit().putString("c", v).apply(); return v;
   }
 
-  @Override protected void onResume() { super.onResume(); atual = this; ocupado = false; avisaVersao(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
-  @Override protected void onPause() { atual = null; web.onPause(); super.onPause(); }
+  @Override protected void onResume() { super.onResume(); atual = this; ocupado = false; Vigia.visto(this); try { getSystemService(android.app.NotificationManager.class).cancel(1); } catch (Exception e) { } avisaVersao(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
+  @Override protected void onPause() { atual = null; Vigia.visto(this); web.onPause(); super.onPause(); }
   @Override protected void onDestroy() { if (viva == this) viva = null; relogio.removeCallbacksAndMessages(null); if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
 
   private void responde(String id, String valor, String erro) {
@@ -252,6 +265,14 @@ public class Tela extends Activity {
     @JavascriptInterface public void calar() { runOnUiThread(() -> { if (voz != null) voz.stop(); }); }
 
     @JavascriptInterface public int versao() { return (int) Atualiza.versao(Tela.this); }
+    @JavascriptInterface public String nomeVersao() { try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { return ""; } }
+    /** Dados do livro atual para o quadro da tela inicial. */
+    @JavascriptInterface public void quadro(String json) { fundo.execute(() -> Quadro.guarda(getApplicationContext(), json)); }
+    @JavascriptInterface public boolean poeQuadro() { android.appwidget.AppWidgetManager m = android.appwidget.AppWidgetManager.getInstance(Tela.this); if (m == null || !m.isRequestPinAppWidgetSupported()) return false; ocupado = true; return m.requestPinAppWidget(new android.content.ComponentName(Tela.this, Quadro.class), null, null); }
+    @JavascriptInterface public void vigia(String json) { Vigia.liga(getApplicationContext(), json); }
+    @JavascriptInterface public void pedeAviso(String id) {
+      runOnUiThread(() -> { if (getSystemService(android.app.NotificationManager.class).areNotificationsEnabled()) { responde(id, "sim", null); return; } if (android.os.Build.VERSION.SDK_INT < 33) { responde(id, "nao", null); return; } pedeAviso = id; ocupado = true; requestPermissions(new String[] { "android.permission.POST_NOTIFICATIONS" }, 9); });
+    }
     @JavascriptInterface public String estadoVersao() { return Atualiza.estado; }
     @JavascriptInterface public boolean podeInstalar() { return Atualiza.pode(Tela.this); }
     @JavascriptInterface public boolean instalaSozinho() { return android.os.Build.VERSION.SDK_INT >= 31; }
@@ -329,7 +350,7 @@ public class Tela extends Activity {
 
   @Override protected void onActivityResult(int p, int r, Intent d) {
     super.onActivityResult(p, r, d);
-    if (p == ESCOLHER) { android.webkit.ValueCallback<Uri[]> c = escolha; escolha = null; if (c != null) c.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[] { d.getData() } : null); return; }
+    if (p == ESCOLHER) { android.webkit.ValueCallback<Uri[]> c = escolha; escolha = null; Uri u = d != null ? d.getData() : null; if (u == null && fotoNova != null && new java.io.File(getCacheDir(), "foto/nova.jpg").length() > 0) u = fotoNova; fotoNova = null; if (c != null) c.onReceiveValue(r == RESULT_OK && u != null ? new Uri[] { u } : null); return; }
     if (p != SALVAR) return;
     String t = aSalvar; aSalvar = null;
     if (r != RESULT_OK || d == null || d.getData() == null || t == null) return;
