@@ -1,12 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
   <uses-permission android:name="android.permission.INTERNET"/>
+  <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
   <application android:label="Biblioteca" android:icon="@mipmap/ic_launcher" android:theme="@style/Tema"
     android:allowBackup="false" android:usesCleartextTraffic="false" android:supportsRtl="false">
     <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="barcode_ui"/>
     <activity android:name=".Tela" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode|density|fontScale|locale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
+      <intent-filter android:label="Abrir na Biblioteca"><action android:name="android.intent.action.VIEW"/><category android:name="android.intent.category.DEFAULT"/><data android:scheme="content"/><data android:mimeType="application/pdf"/><data android:mimeType="application/epub+zip"/><data android:mimeType="application/x-mobipocket-ebook"/><data android:mimeType="application/vnd.amazon.ebook"/><data android:mimeType="application/vnd.amazon.mobi8-ebook"/><data android:mimeType="application/x-fictionbook+xml"/></intent-filter>
+      <intent-filter android:label="Abrir na Biblioteca"><action android:name="android.intent.action.SEND"/><category android:name="android.intent.category.DEFAULT"/><data android:mimeType="application/pdf"/><data android:mimeType="application/epub+zip"/><data android:mimeType="application/x-mobipocket-ebook"/><data android:mimeType="application/vnd.amazon.ebook"/><data android:mimeType="application/vnd.amazon.mobi8-ebook"/><data android:mimeType="application/x-fictionbook+xml"/></intent-filter>
     </activity>
   </application>
 </manifest>

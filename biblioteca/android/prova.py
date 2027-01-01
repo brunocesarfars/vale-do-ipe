@@ -48,6 +48,27 @@ for q in ['Confiçoes de Santo Augostinho','Timothy Keller']:
     if q.startswith(('Conf','xq')): foto('pesquisa-'+q[:4])
     sh('input keyevent 4');time.sleep(1)
 def poe(sel,v): return js("(()=>{const e=document.querySelector("+json.dumps(sel)+");if(!e)return 'nao achei';e.value="+json.dumps(v)+";e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return 'ok'})()")
+import re as _re
+adb('push','amostras/quatro-amores.epub','/sdcard/Download/quatro-amores.epub');adb('push','amostras/peregrino.pdf','/sdcard/Download/peregrino.pdf');sh('content call --method scan_volume --uri content://media --arg external_primary')
+def acha(t):
+    for _ in range(6):
+        sh('uiautomator dump /sdcard/u.xml');x=sh('cat /sdcard/u.xml');m=_re.search(r'(?:text|content-desc)="[^"]*'+t+r'[^"]*"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"',x)
+        if m: a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');return 'tocou'
+        time.sleep(2)
+    return 'nao achei '+t
+NUM="document.querySelector('.lt-num')?.textContent+' | '+document.querySelector('.lt-cap')?.textContent+' | limpo='+!!document.querySelector('#leitor.limpo')"
+def tap(x,y): sh(f'input tap {x} {y}');time.sleep(1.2)
+tenta('inicio',lambda:toca('.nav [data-v=inicio]'));time.sleep(1);tenta('menu',lambda:toca('[data-a=menu]'));time.sleep(.6);tenta('importa',lambda:toca('[data-v="acao:importa"]'));time.sleep(4);foto('e1-escolha')
+r=acha('quatro-amores')
+if r!='tocou': sh('input swipe 20 1200 800 1200 300');time.sleep(1);acha('Downloads');time.sleep(2);r=acha('quatro-amores')
+diz('ESCOLHEU',r);time.sleep(6);foto('e2-qual');tenta('QUAL',lambda:js("document.querySelector('#qlv')?.selectedOptions[0].textContent+' / '+document.querySelector('#toast').textContent"));tenta('guarda',lambda:toca('[data-a=squal]'));time.sleep(3);tenta('abre',lambda:toca('[data-a=lerarq]'));time.sleep(6);foto('e3-epub');tenta('EPUB',lambda:js(NUM))
+tap(1000,1200);tap(1000,1200);tenta('EPUB VIROU 2',lambda:js(NUM));foto('e4-epub');tap(540,1200);tenta('ouvir',lambda:toca('[data-l=ouvir]'));time.sleep(7);tenta('VOZ',lambda:js("document.querySelector('.lt-voz').hidden+' '+document.querySelector('#toast').textContent"));tenta('TOCANDO',lambda:sh('dumpsys media.audio_flinger | grep -c "Standby: no"'));foto('e5-voz');tenta('para',lambda:toca('[data-l=vpara]'))
+sh('input swipe 300 900 300 900 900');time.sleep(2);foto('e6-selecao');tenta('SELECAO',lambda:js("document.querySelector('.lt-sel').hidden"));tenta('cita',lambda:toca('[data-l=cita]'));time.sleep(1);tenta('CITOU',lambda:js("document.querySelector('#toast').textContent"));sh('input keyevent 4');time.sleep(2);tenta('VOLTAR DO LEITOR',lambda:js("(document.querySelector('.fc-topo h2')?.textContent)+' ate='+document.querySelector('#crate')?.value"));foto('e7-parei');tenta('guarda leitura',lambda:toca('[data-a=scrono]'));time.sleep(1)
+ID=_re.search(r'_id=(\d+)',sh("content query --uri content://media/external/file --projection _id --where \"_display_name='peregrino.pdf'\""));diz('pdf id',ID and ID[1])
+if ID: diz(sh(f'am start -a android.intent.action.VIEW -t application/pdf -d content://media/external/file/{ID[1]} --grant-read-uri-permission -n {P}/.Tela'))
+time.sleep(9);tenta('ABRIR COM',lambda:js("document.querySelector('.painel')?.innerText.slice(0,90)+' / '+document.querySelector('#toast').textContent"));tenta('novo',lambda:poe('#qlv',''));tenta('guarda',lambda:toca('[data-a=squal]'));time.sleep(3);tenta('abre pdf',lambda:toca('[data-a=lerarq]'));time.sleep(8);foto('f1-pdf');tenta('PDF',lambda:js(NUM+"+' telas='+document.querySelectorAll('.lt-pg canvas').length"));tenta('texto',lambda:toca('[data-l=modo]'));time.sleep(4);foto('f2-texto');tenta('PDF TEXTO',lambda:js(NUM));tenta('letra',lambda:toca('[data-l=letra]'));time.sleep(.6);tenta('noite',lambda:toca('[data-l=pref][data-x=escuro]'));time.sleep(1);foto('f3-letra');sh('input keyevent 4');time.sleep(1);tenta('VOLTAR SO FECHA O PAINEL',lambda:js("!!document.querySelector('#leitor.on')+' '+!!document.querySelector('.lt-folha')"));tenta('sair',lambda:toca('[data-l=sair]'));time.sleep(1);tenta('descarta',lambda:toca('[data-a=xcrono]'));time.sleep(1)
+sh('am force-stop '+P);time.sleep(1);abre();time.sleep(8);tenta('estante',lambda:toca('.nav [data-v=estante]'));time.sleep(1);tenta('ARQUIVOS DEPOIS DE REABRIR',lambda:js("document.querySelectorAll('.sarq').length"));tenta('conversas',lambda:toca('.nav [data-v=conversas]'));time.sleep(1);tenta('CITACAO',lambda:js("document.querySelector('.fala')?.innerText.slice(0,160)"))
+tenta('inicio',lambda:toca('.nav [data-v=inicio]'));time.sleep(1)
 fe=lambda:tenta('fecha',lambda:toca('.fc-topo [data-a=fecha]'))
 tenta('inicio',lambda:toca('.nav [data-v=inicio]'));time.sleep(3);foto('n1-inicio')
 tenta('menu',lambda:toca('[data-a=menu]'));time.sleep(1);foto('n2-menu');sh('input keyevent 4');time.sleep(1);tenta('VOLTAR FECHA O MENU',lambda:str(js("!document.querySelector('#menu.on')"))+' '+sh('dumpsys window | grep mCurrentFocus')[-60:])

@@ -47,7 +47,13 @@ public class Tela extends Activity {
   static final String BASE = "https://brunocesarfars.github.io/vale-do-ipe/biblioteca/";
   static final String CLIENTE = "879465585990-66s12n2snbnfcr7f630c6ftkcb7pri87.apps.googleusercontent.com";
   static final String[] LOJAS = { "amazon.com.br", "amzn.to", "a.co", "mercadolivre.com.br", "mercadolivre.com", "magazineluiza.com.br", "magalu.com", "magazinevoce.com.br", "americanas.com.br", "shopee.com.br", "casasbahia.com.br", "travessa.com.br", "leitura.com.br", "martinsfontespaulista.com.br", "estantevirtual.com.br", "thomasnelson.com.br", "vidanova.com.br", "mundocristao.com.br", "sheddpublicacoes.com.br", "editorafiel.com.br", "editoravida.com.br", "hagnos.com.br", "ultimato.com.br", "cpad.com.br", "paulinas.com.br", "paulus.com.br" };
-  static final int SALVAR = 7;
+  static final int SALVAR = 7, ESCOLHER = 8;
+  static final String ORIGEM = "https://brunocesarfars.github.io", RECEBIDO = "https://arquivo.biblioteca.invalid/livro";
+  private android.webkit.ValueCallback<Uri[]> escolha;
+  private volatile Uri recebido;
+  private volatile String nomeRecebido;
+  private android.speech.tts.TextToSpeech voz;
+  private boolean vozPronta;
   private WebView web;
   private FrameLayout quadro;
   private String agente, aSalvar;
@@ -58,6 +64,7 @@ public class Tela extends Activity {
     super.onCreate(b);
     quadro = new FrameLayout(this);
     setContentView(quadro);
+    if (b == null) guardaRecebido(getIntent());
     cria(b);
     if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::volta);
   }
@@ -72,7 +79,22 @@ public class Tela extends Activity {
     web.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false);
     web.setHapticFeedbackEnabled(true);
     web.addJavascriptInterface(new Ponte(), "Nativo");
+    web.setWebChromeClient(new android.webkit.WebChromeClient() {
+      @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> c, FileChooserParams p) {
+        if (escolha != null) escolha.onReceiveValue(null);
+        escolha = c;
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ESCOLHER); } catch (Exception e) { escolha = null; return false; }
+        return true;
+      }
+    });
     web.setWebViewClient(new WebViewClient() {
+      /** O arquivo aberto de fora só é entregue à própria Biblioteca. */
+      @Override public WebResourceResponse shouldInterceptRequest(WebView v, WebResourceRequest r) {
+        if (!r.getUrl().toString().startsWith(RECEBIDO)) return null;
+        java.util.Map<String, String> h = new java.util.HashMap<>(); h.put("Access-Control-Allow-Origin", ORIGEM); h.put("Cache-Control", "no-store");
+        try { Uri u = recebido; if (u == null) throw new Exception(); return new WebResourceResponse("application/octet-stream", null, 200, "OK", h, getContentResolver().openInputStream(u)); }
+        catch (Exception e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Sumiu", h, new java.io.ByteArrayInputStream(new byte[0])); }
+      }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         if (!r.isForMainFrame() && !r.hasGesture()) return false;
         Uri u = r.getUrl();
@@ -95,12 +117,22 @@ public class Tela extends Activity {
     web.loadDataWithBaseURL(null, "<html lang=pt-BR><meta name=viewport content='width=device-width'><body style='margin:0;background:#F9F6EF;color:#26241F;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;text-align:center;font:18px/1.5 serif'><b>A Biblioteca não conseguiu abrir</b><span style='padding:0 28px'>Confira a internet e toque em Recarregar. O que você já marcou continua guardado.</span><a href='" + BASE + "' style='background:#1F4A38;color:#fff;border-radius:10px;padding:14px 24px;font:600 17px sans-serif;text-decoration:none'>Recarregar</a></body></html>", "text/html", "utf-8", null);
   }
 
+  private void guardaRecebido(Intent i) {
+    if (i == null) return;
+    Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : null;
+    if (u == null || !"content".equals(u.getScheme()) || (getPackageName() + ".").equals(u.getAuthority())) return;
+    String n = null;
+    try (android.database.Cursor c = getContentResolver().query(u, new String[] { android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst()) n = c.getString(0); } catch (Exception e) { }
+    nomeRecebido = n == null ? "livro" : n; recebido = u;
+  }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); guardaRecebido(i); if (recebido != null && web != null) web.evaluateJavascript("window.__chegou&&__chegou()", null); }
+
   private void volta() { if (!caiu && web.canGoBack()) web.goBack(); else finish(); }
   @Override public void onBackPressed() { volta(); }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (!caiu) web.saveState(b); }
   @Override protected void onResume() { super.onResume(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
   @Override protected void onPause() { web.onPause(); super.onPause(); }
-  @Override protected void onDestroy() { fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
+  @Override protected void onDestroy() { if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
 
   private void responde(String id, String valor, String erro) {
     runOnUiThread(() -> {
@@ -170,6 +202,33 @@ public class Tela extends Activity {
       });
     }
 
+    /** Nome e endereço do arquivo que outro aplicativo mandou abrir; vale uma vez. */
+    @JavascriptInterface public String recebido() {
+      String n = nomeRecebido; if (recebido == null || n == null) return ""; nomeRecebido = null;
+      return "{\"nome\":" + JSONObject.quote(n) + ",\"url\":" + JSONObject.quote(RECEBIDO + "?" + System.currentTimeMillis()) + "}";
+    }
+
+    /** Lê um parágrafo em voz alta com a voz do próprio Android e responde quando termina. */
+    @JavascriptInterface public void falar(String id, String texto, float ritmo) {
+      runOnUiThread(() -> {
+        if (voz != null && vozPronta) { fala(id, texto, ritmo); return; }
+        if (voz != null) voz.shutdown();
+        voz = new android.speech.tts.TextToSpeech(Tela.this, r -> runOnUiThread(() -> {
+          int l = r == android.speech.tts.TextToSpeech.SUCCESS && voz != null ? voz.setLanguage(new Locale("pt", "BR")) : -9;
+          if (l < 0) { vozPronta = false; responde(id, null, l == -9 ? "O Android não tem leitura em voz alta ligada. Procure por Conversão de texto em voz nas Configurações." : "Falta a voz em português. Baixe em Configurações, Conversão de texto em voz."); return; }
+          voz.setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+          voz.setOnUtteranceProgressListener(new android.speech.tts.UtteranceProgressListener() {
+            @Override public void onStart(String i) { }
+            @Override public void onDone(String i) { responde(i, "ok", null); }
+            @Override public void onError(String i) { responde(i, null, "A voz parou de responder. Toque em ouvir de novo."); }
+            @Override public void onStop(String i, boolean b) { responde(i, "parou", null); }
+          });
+          vozPronta = true; fala(id, texto, ritmo);
+        }));
+      });
+    }
+    @JavascriptInterface public void calar() { runOnUiThread(() -> { if (voz != null) voz.stop(); }); }
+
     @JavascriptInterface public void toque() { runOnUiThread(() -> web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)); }
 
     /** Tela acesa enquanto a pessoa está na tela de leitura. */
@@ -224,6 +283,11 @@ public class Tela extends Activity {
     }
   }
 
+  private void fala(String id, String t, float ritmo) {
+    voz.setSpeechRate(Math.max(.5f, Math.min(2.5f, ritmo)));
+    if (voz.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, id) != android.speech.tts.TextToSpeech.SUCCESS) { vozPronta = false; responde(id, null, "A voz não começou. Tente de novo."); }
+  }
+
   static byte[] tudo(InputStream e, int max) throws java.io.IOException {
     ByteArrayOutputStream s = new ByteArrayOutputStream(); byte[] b = new byte[16384]; int n;
     while (s.size() < max && (n = e.read(b)) > 0) s.write(b, 0, n);
@@ -232,6 +296,7 @@ public class Tela extends Activity {
 
   @Override protected void onActivityResult(int p, int r, Intent d) {
     super.onActivityResult(p, r, d);
+    if (p == ESCOLHER) { android.webkit.ValueCallback<Uri[]> c = escolha; escolha = null; if (c != null) c.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[] { d.getData() } : null); return; }
     if (p != SALVAR) return;
     String t = aSalvar; aSalvar = null;
     if (r != RESULT_OK || d == null || d.getData() == null || t == null) return;

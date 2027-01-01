@@ -33,7 +33,7 @@ jobs:
           disable-animations: true
           working-directory: biblioteca/android
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
-          script: timeout -k 5 600 python3 prova.py || true
+          script: timeout -k 5 780 python3 prova.py || true
       - name: Entrega
         if: always()
         run: |
