@@ -48,9 +48,10 @@ function doCatalogo(p) {
   const um = (p, k) => String((p[k] || [])[0] || '').trim();
     const it = (p.items || [])[0] || {}, of = (((it.sellers || [])[0] || {}).commertialOffer) || {}, img = (it.images || [])[0];
     const t = String(p.productName || '').replace(/^(.*?),\s*(OS|AS|O|A)(?=$|\s*[-–:(])/i, '$2 $1');
-    const autor = um(p, 'Autor').split(/[;|]/).map(a => a.trim()).filter(Boolean).map(a => a.split(',').reverse().map(x => x.trim()).join(' ')).join(' e ');
-    return { titulo: bonito(t), autor: bonito(autor), paginas: parseInt(um(p, 'Número de páginas'), 10) || null, isbn: isbn13(um(p, 'ISBN')) || isbn13(it.ean), capa: img ? img.imageUrl.replace(/^http:/, 'https:').replace(/\?.*$/, '') : null, idioma: um(p, 'Idioma'), preco: of.IsAvailable !== false && of.Price > 3 ? of.Price : null, link: p.link };
+    const autor = autores(um(p, 'Autor'));
+    return { titulo: bonito(t), autor, paginas: parseInt(um(p, 'Número de páginas'), 10) || null, isbn: isbn13(um(p, 'ISBN')) || isbn13(it.ean), capa: img ? img.imageUrl.replace(/^http:/, 'https:').replace(/\?.*$/, '') : null, idioma: um(p, 'Idioma'), preco: of.IsAvailable !== false && of.Price > 3 ? of.Price : null, link: p.link };
 }
+export const autores = t => t.replace(/\|\s*(?=(de|da|do|dos|das)\s)/gi, ' ').split(/[;|]/).map(a => a.trim()).filter(Boolean).map(a => bonito(a.split(',').reverse().map(x => x.trim()).join(' ').replace(/\s+/g, ' '))).join(' e ');
 const bonito = t => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(\-.])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E|A|O|Em|Ao|À|Para|Com|Que)(?= )/g, m => m.toLowerCase()) : t;
 const FMF = 'Martins Fontes Paulista';
 
