@@ -24,10 +24,17 @@ def vivo(n):
 abre=lambda: sh(f'am start -n {P}/.Tela')
 toca=lambda s:js(f"(()=>{{const e=document.querySelector(`{s}`);if(!e)return 'nao achei';e.click();return 'ok'}})()")
 diz(subprocess.run(['adb','install','-r','app/build/outputs/apk/debug/app-debug.apk'],capture_output=True,timeout=180).stdout.decode());adb('logcat','-c')
+reg=subprocess.Popen(['adb','logcat','-v','time'],stdout=open('/tmp/log.txt','w'),stderr=subprocess.DEVNULL)
 abre();time.sleep(1.2);foto('0-abertura');time.sleep(19);foto('1-abre')
 tenta('ponte',lambda:js("typeof Nativo.entrar+' convite=['+Nativo.convite()+']'"))
 tenta('agente',lambda:js('navigator.userAgent'))
-vivo('antes');tenta('toque',lambda:js('Nativo.toque()'));time.sleep(2);vivo('depois do toque');tenta('barras',lambda:js("Nativo.barras('#F9F6EF','#FFFFFF')"));time.sleep(2);vivo('depois das barras');tenta('escolhe Bruno',lambda:toca('[data-a=eu][data-v=bruno]'));time.sleep(3);vivo('depois de escolher');foto('2-conta')
+vivo('antes');tenta('toque',lambda:js('Nativo.toque()'));time.sleep(2);vivo('depois do toque');tenta('barras',lambda:js("Nativo.barras('#F9F6EF','#FFFFFF')"));time.sleep(2);vivo('depois das barras');tenta('escolhe Bruno',lambda:toca('[data-a=eu][data-v=bruno]'));time.sleep(3);
+time.sleep(4)
+if not sh('pidof '+P):
+    L=open('/tmp/log.txt',errors='replace').read().splitlines();k=[i for i,x in enumerate(L) if any(t in x for t in('FATAL','Fatal signal','F/DEBUG','crash','died','has died','lowmemorykiller','Abort message'))]
+    diz('CAIU. linhas',len(L));[diz(L[i][:230]) for i in k[:90]];diz('--- fim do registro');[diz(x[:200]) for x in L[-40:]]
+    raise SystemExit
+foto('2-conta');vivo('depois de escolher');foto('2-conta')
 tenta('entrar',lambda:toca('[data-a=google]'));time.sleep(10);foto('3-google');tenta('foco',lambda:sh('dumpsys window | grep mCurrentFocus'))
 tenta('mensagem',lambda:js("(document.querySelector('.fc-corpo .erro')||{}).textContent||'sem erro'"))
 sh('input keyevent 4');time.sleep(3);tenta('voltar fecha a folha e fica no app',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'));foto('5-lista')
