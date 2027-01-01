@@ -1,7 +1,7 @@
 // Dados no aparelho + Firebase. Tudo grava primeiro no aparelho; a fila sobe quando houver internet.
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from 'firebase/auth';
-import { getDatabase, ref, onValue, update, set, query, limitToLast, orderByKey, connectDatabaseEmulator } from 'firebase/database';
+import { getDatabase, ref, onValue, update, set, query, limitToLast, orderByKey, connectDatabaseEmulator, goOffline, goOnline, forceWebSockets } from 'firebase/database';
 import { semente, outro, CAPAS_RUINS } from './dados.js';
 import { nativo, pedeNativo } from './nativo.js';
 
@@ -60,7 +60,7 @@ const get = r => new Promise((ok, no) => onValue(r, ok, no, { onlyOnce: true }))
 export function ligaNuvem() {
   try {
     const app = initializeApp(CFG, 'biblioteca');
-    db = getDatabase(app);
+    forceWebSockets(); db = getDatabase(app); // o caminho reserva do Firebase é lento demais para os arquivos
     if (__TESTE__) {
       const t = new URLSearchParams(location.search).get('uid') || sessionStorage.getItem('uid');
       sessionStorage.setItem('uid', t || '');
@@ -123,7 +123,9 @@ function vira(p) {
   N.estado = conectado ? 'ligado' : 'offline';
   escuta(); mudou(); sobe();
 }
-function desliga() { Object.keys(escutas).forEach(k => escutas[k]()); escutas = {}; }
+function desliga() { Object.keys(escutas).forEach(k => escutas[k]()); escutas = {}; N.arqPronto = false; }
+export const leva = (c, v) => prazo(set(R(c), v), 90000);
+export const traz = c => prazo(get(R(c)), 90000).then(s => s.val());
 function ouve(c, f, q) {
   if (escutas[c]) return;
   escutas[c] = onValue(q || R(c), s => f(s.val()), () => { delete escutas[c]; });
@@ -156,7 +158,9 @@ function escuta() {
     }
     monta(); salva(); mudou();
   });
-  [['pessoal/' + eu], ['pessoal/' + ela], ['resenhas/' + eu], ['notas/' + eu], ['notasIdx/' + eu], ['notasIdx/' + ela], ['dias/' + eu], ['dias/' + ela], ['pref/' + eu]].forEach(x => ouve(x[0], chegou(x[0])));
+  [['pessoal/' + eu], ['pessoal/' + ela], ['resenhas/' + eu], ['notas/' + eu], ['notasIdx/' + eu], ['notasIdx/' + ela], ['dias/' + eu], ['dias/' + ela], ['pref/' + eu + '/lembrete']].forEach(x => ouve(x[0], chegou(x[0])));
+  // pref/<eu>/arqDados guarda os arquivos e é pesado: só a lista deles é acompanhada.
+  ouve('pref/' + eu + '/arq', v => { chegou('pref/' + eu + '/arq')(v); N.arqPronto = true; });
   ouve('historico', chegou('historico'), query(R('historico'), orderByKey(), limitToLast(400)));
   libera();
 }
@@ -191,4 +195,4 @@ async function sobe() {
   }
   subindo = false; libera();
 }
-if (typeof addEventListener === 'function') { addEventListener('online', sobe); setInterval(sobe, 30000); }
+if (typeof addEventListener === 'function') { addEventListener('online', () => { if (db) { goOffline(db); goOnline(db); } sobe(); }); setInterval(sobe, 30000); }

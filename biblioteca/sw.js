@@ -1,5 +1,5 @@
 // Rede primeiro (até 4 s), cópia guardada depois. Nunca recarrega a página sozinho.
-const C='biblioteca-app-9ed7c758cf',I='biblioteca-capas-1',LE='biblioteca-leitor-dc1f29bab8',A=['./','estilo.css','app.js','manifest.webmanifest','icone-192.png','fontes/literata.woff2','fontes/figtree.woff2'];
+const C='biblioteca-app-13eb994e17',I='biblioteca-capas-1',LE='biblioteca-leitor-dc1f29bab8',A=['./','estilo.css','app.js','manifest.webmanifest','icone-192.png','fontes/literata.woff2','fontes/figtree.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{
   const c=await caches.open(C);await Promise.all(A.map(async u=>{const r=await fetch(new Request(u,{cache:'reload'}));if(!r.ok)throw 0;await c.put(u,r);}));
   // Quem já usa o leitor recebe a versão nova dele junto, para continuar abrindo sem internet.
@@ -9,7 +9,7 @@ self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.a
 self.addEventListener('fetch',e=>{
   const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
   if(r.destination==='image'&&u.origin!==location.origin){e.respondWith(caches.open(I).then(c=>c.match(r.url).then(m=>m||fetch(r).then(x=>{if(x.ok||x.type==='opaque'){c.put(r.url,x.clone());c.keys().then(k=>{if(k.length>150)c.delete(k[0]);});}return x;}))));return;}
-  if(u.origin!==location.origin)return;
+  if(u.origin!==location.origin||/\/app\/|\/sw\.js$/.test(u.pathname))return;
   if(u.pathname.indexOf('/leitor/')>=0){e.respondWith(caches.open(LE).then(c=>c.match(u.pathname).then(m=>m||fetch(r).then(x=>{if(x.ok&&x.status===200)c.put(u.pathname,x.clone());return x;}))));return;}
   e.respondWith(caches.open(C).then(c=>{const g=()=>c.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?c.match('./'):undefined));
     const rede=fetch(r,{cache:'no-cache'}).then(x=>{if(x.ok)c.put(r.mode==='navigate'?'./':r.url,x.clone());return x;});

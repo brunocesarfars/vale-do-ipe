@@ -16,4 +16,5 @@ e('nota pág 50',rd(d,F,'notas/bruno/l01/n1'),true);e('nota pág 150',rd(d,F,'no
 d=mk({status:'lido'});e('resenha livre',rd(d,F,'resenhas/bruno/l01'),true);['n1','n2','n3','n4'].forEach(n=>e('lido vê '+n,rd(d,F,'notas/bruno/l01/'+n),true));
 d=mk({status:'lido'},{pessoal:{bruno:{l01:{status:'lendo'}},fran:{l01:{status:'lido'}}}});e('resenha de quem não terminou',rd(d,F,'resenhas/bruno/l01'),false);
 d=mk(null);e('sem progresso',rd(d,F,'notas/bruno/l01/n1'),false);
+d=mk(null,{pref:{bruno:{arq:{l01:{nome:'x'}},arqDados:{l01:{1:{0:'aaa'}}}}}});for(const c of['pref/bruno/arq','pref/bruno/arqDados/l01/1/0']){e('arquivo: dono lê '+c,rd(d,B,c),true);e('arquivo: a outra pessoa não lê '+c,rd(d,F,c),false);e('arquivo: estranho não lê '+c,rd(d,X,c),false);e('arquivo: a outra pessoa não grava '+c,wr(d,F,c,'z'),false);}
 console.log('regras:',ok,'certas,',mau,'erradas');process.exit(mau?1:0);
