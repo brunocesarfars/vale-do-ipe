@@ -19,13 +19,15 @@ def js(e,ms=35000):
 def tenta(n,f):
     try: diz(n,'=>',f())
     except Exception as e: diz(n,'=> ERRO',repr(e)[:300])
+def vivo(n):
+    e=subprocess.run(['adb','get-state'],capture_output=True,timeout=20);diz('vivo',n,e.stdout.decode().strip(),e.stderr.decode().strip()[:80],'app',sh('pidof '+P))
 abre=lambda: sh(f'am start -n {P}/.Tela')
 toca=lambda s:js(f"(()=>{{const e=document.querySelector(`{s}`);if(!e)return 'nao achei';e.click();return 'ok'}})()")
 diz(subprocess.run(['adb','install','-r','app/build/outputs/apk/debug/app-debug.apk'],capture_output=True,timeout=180).stdout.decode());adb('logcat','-c')
 abre();time.sleep(1.2);foto('0-abertura');time.sleep(19);foto('1-abre')
 tenta('ponte',lambda:js("typeof Nativo.entrar+' convite=['+Nativo.convite()+']'"))
 tenta('agente',lambda:js('navigator.userAgent'))
-tenta('escolhe Bruno',lambda:toca('[data-a=eu][data-v=bruno]'));time.sleep(3);foto('2-conta')
+vivo('antes');tenta('toque',lambda:js('Nativo.toque()'));time.sleep(2);vivo('depois do toque');tenta('barras',lambda:js("Nativo.barras('#F9F6EF','#FFFFFF')"));time.sleep(2);vivo('depois das barras');tenta('escolhe Bruno',lambda:toca('[data-a=eu][data-v=bruno]'));time.sleep(3);vivo('depois de escolher');foto('2-conta')
 tenta('entrar',lambda:toca('[data-a=google]'));time.sleep(10);foto('3-google');tenta('foco',lambda:sh('dumpsys window | grep mCurrentFocus'))
 tenta('mensagem',lambda:js("(document.querySelector('.fc-corpo .erro')||{}).textContent||'sem erro'"))
 sh('input keyevent 4');time.sleep(3);tenta('voltar fecha a folha e fica no app',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'));foto('5-lista')
