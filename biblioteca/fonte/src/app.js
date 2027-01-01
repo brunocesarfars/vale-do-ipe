@@ -137,8 +137,25 @@ function semana() {
   return `<section class="semana">${nomeia('', 'A semana de vocês')}<div class="sg"><span></span>${ds.map(d => `<small class="${d === dia() ? 'hj' : ''}">${'DSTQQSS'[deDia(d).getDay()]}</small>`).join('')}<span></span>${['bruno', 'fran'].map(p => { const x = N.S.dias[p] || {}, q = sequencia(x); return `${avatar(p)}${ds.map(d => `<i class="dd ${p} ${x[d] ? 'on' : ''} ${d === dia() ? 'hj' : ''}" role="img" aria-label="${NOMES[p]}, ${fmtDia(d).slice(0, 5)}: ${x[d] ? 'leu' : 'sem leitura'}">${x[d] ? ic('certo') : ''}</i>`).join('')}<span class="seq ${q ? 'on' : ''}" role="img" aria-label="${q} dias seguidos">${ic('fogo')}<b>${q}</b></span>`; }).join('')}</div></section>`;
 }
 const fita = ids => `<div class="fita" data-rola="fita">${ids.map(id => `<button data-a="abre" data-v="${id}" class="fl">${capa(liv(id), 'f')}<b>${h(liv(id).titulo)}</b><small>${h(liv(id).autor)}</small></button>`).join('')}</div>`;
+/* ---------- versão nova ---------- */
+const temVersao = nativo && typeof nativo.versao === 'function';
+function faixaVersao() {
+  if (!temVersao) return ''; const e = nativo.estadoVersao(), p = nativo.podeInstalar();
+  if (e === 'pronta' || e === 'confirmar') return `<div class="faixa">${ic('baixa')}<p><b>Saiu uma versão nova.</b> ${!p ? 'Permita uma vez e as próximas entram sozinhas.' : e === 'pronta' && nativo.instalaSozinho() ? 'Ela entra sozinha quando você sair do aplicativo.' : 'O Android pede a sua confirmação.'}</p><button class="b" data-a="${p ? 'versaoja' : 'versaopode'}">${p ? 'Instalar agora' : 'Permitir'}</button></div>`;
+  return p || lsv('semauto') || !N.eu ? '' : `<div class="faixa">${ic('busca')}<p><b>Atualização automática.</b> Permita uma vez nas configurações do Android e as versões novas entram sozinhas.</p><button class="b" data-a="versaopode">Permitir</button><button class="link" data-a="versaonao">Agora não</button></div>`;
+}
+window.__versao = () => { if (!ler && !folha) mexeu(); else if (folha && folha.tipo === 'conta') mexeu(); };
+const ocioso = () => !!N.eu && !ler && !folha && !menu && !(document.activeElement && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName));
+let vistoEm = 0;
+async function checaVersao() {
+  if (Date.now() - vistoEm < 18e5 || !navigator.onLine) return; vistoEm = Date.now();
+  if (temVersao) try { const j = await (await fetch('app/versao.json?' + Date.now(), { cache: 'no-store' })).json(); if (j.codigo > nativo.versao()) nativo.baixaVersao(j.codigo, j.sha256); } catch (e) {}
+  // Telas novas: recarrega só se a pessoa não estiver no meio de nada, e uma vez por versão.
+  try { const v = document.documentElement.dataset.v, t = await (await fetch('sw.js?' + Date.now(), { cache: 'no-store' })).text(), n = (t.match(/biblioteca-app-([0-9a-f]{10})/) || [])[1]; if (v && n && v !== n && ocioso() && sessionStorage.getItem('foi') !== n) { sessionStorage.setItem('foi', n); location.reload(); } } catch (e) {}
+}
+setTimeout(checaVersao, 4000); document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(checaVersao, 800); });
 function avisos() {
-  return (N.estado === 'local' ? `<div class="faixa">${ic('nuvem')}<p><b>Este celular ainda não está ligado ao outro.</b> O que você marcar fica guardado aqui e sobe quando ligar.</p><button class="b" data-a="conta">Ligar os dois celulares</button></div>` : N.aviso ? `<div class="faixa">${ic('semnuvem')}<p>${h(N.aviso)}</p><button class="b" data-a="conta">Resolver</button></div>` : '') + faixaNovas() + lembrete();
+  return (N.estado === 'local' ? `<div class="faixa">${ic('nuvem')}<p><b>Este celular ainda não está ligado ao outro.</b> O que você marcar fica guardado aqui e sobe quando ligar.</p><button class="b" data-a="conta">Ligar os dois celulares</button></div>` : N.aviso ? `<div class="faixa">${ic('semnuvem')}<p>${h(N.aviso)}</p><button class="b" data-a="conta">Resolver</button></div>` : '') + faixaVersao() + faixaNovas() + lembrete();
 }
 /* Todas as mensagens que este celular já pode mostrar. */
 function falas() {
@@ -215,6 +232,7 @@ function barras() {
   const e = ESC(), lac = '#12291F', fundo = e ? '#101A15' : '#F9F6EF', nav = e ? '#16231C' : '#FFFFFF';
   let t = fundo, b = N.eu ? nav : fundo; if (!N.eu || menu) t = b = lac; else if (folha) { const ch = CHEIA[folha.tipo]; if (ch === 2) t = b = lac; else if (ch) { t = ch === 3 ? lac : fundo; b = fundo; } else { t = e ? '#080D0B' : '#7B7974'; b = fundo; } }
   if (ler && corLer) { t = corLer[0]; b = corLer[1]; }
+  if (temVersao) nativo.livre(ocioso());
   const k = t + b; if (k === bAnt) return; bAnt = k; const m = $('meta[name=theme-color]'); if (m) m.content = t; try { if (nativo && typeof nativo.barras === 'function') nativo.barras(t, b); } catch (x) {}
 }
 const acesa = v => { try { if (nativo && typeof nativo.acesa === 'function') nativo.acesa(v); else if (v && navigator.wakeLock) navigator.wakeLock.request('screen').then(w => { trava = w; }, () => {}); else if (!v && trava) { trava.release(); trava = null; } } catch (e) {} };
@@ -347,7 +365,7 @@ FOLHAS.conta = f => { const lb = !!(N.S.pref[N.eu] || {}).lembrete; let s;
   else s = `<p>Conta ${h(N.conta)} pronta. ${convite() ? `Falta só prender esta conta a <b>${NOMES[N.eu]}</b>.</p><input id="cod" type="hidden" value="${h(convite())}">` : `Falta o código da lista, que prende esta conta a <b>${NOMES[N.eu]}</b>.</p>${campo('Código da lista', '<input id="cod" autocapitalize="characters" autocomplete="off" maxlength="40">')}`}<button class="b g" data-a="codigo" ${f.oc ? 'disabled' : ''}>${f.oc ? 'Conferindo…' : 'Ligar este celular'}</button><button class="link" data-a="sair">Usar outra conta</button>`;
   return { t: 'Conta e sincronização', h: `${s}${f.erro ? `<p class="erro" role="alert">${h(f.erro)}</p>` : ''}
   <h3>Você</h3>${N.estado === 'local' ? `<div class="ops">${['bruno', 'fran'].map(p => `<button class="op ${N.eu === p ? 'on' : ''}" data-a="eu" data-v="${p}" aria-pressed="${N.eu === p}">${NOMES[p]}</button>`).join('')}</div>` : `<p>${NOMES[N.eu]}</p>`}
-  <h3>Lembrete</h3><label class="liga"><input type="checkbox" id="lembrete" ${lb ? 'checked' : ''}><span>Lembrar aqui no aplicativo quando eu ficar dois dias sem registrar leitura</span></label>` }; };
+  <h3>Lembrete</h3><label class="liga"><input type="checkbox" id="lembrete" ${lb ? 'checked' : ''}><span>Lembrar aqui no aplicativo quando eu ficar dois dias sem registrar leitura</span></label>${temVersao ? `<h3>Atualizações</h3><p>${nativo.podeInstalar() ? (nativo.instalaSozinho() ? 'As versões novas entram sozinhas.' : 'As versões novas baixam sozinhas e o Android pede a sua confirmação.') : 'A atualização automática está desligada.'} Versão ${nativo.versao()}.</p>${nativo.podeInstalar() ? '' : '<button class="b leve" data-a="versaopode">Permitir atualização automática</button>'}` : ''}` }; };
 FOLHAS.plano = f => {
   const at = plano(); if (!f.pv) { const fl = fila().filter(i => ['bruno', 'fran'].some(p => pes(p, i).status !== 'lido')); f.pv = !f.v && at ? { livro: at.livro, ini: at.ini, fim: at.fim } : at && at.livro === f.v ? { livro: at.livro, ini: at.ini, fim: at.fim } : { livro: f.v || fl[0] || porOrdem(livros())[0], ini: dia(), fim: soma(dia(), 29) }; }
   const v = f.pv, l = liv(v.livro) || {}, ok = v.ini && v.fim && v.fim >= v.ini, n = ok ? entre(v.ini, v.fim) + 1 : 0, ed = at && at.livro === v.livro;
@@ -529,6 +547,7 @@ const A = {
   st(v) { const i = folha.id, era = pes(N.eu, i).status; status(i, v); if (v === 'lido' && era !== 'lido') return abre('fim', { id: i }); pintaFolha(); }, casa(v) { muda(folha.id, 'casa', v, v === 'comprado' ? 'marcou como comprado' : 'marcou como desejado'); pintaFolha(); },
   fav() { const m = pes(N.eu, folha.id); mudaEu(folha.id, { fav: m.fav ? null : true }, m.fav ? 'tirou dos favoritos' : 'marcou como favorito'); pintaFolha(); },
   lihoje() { const u = {}; if (!(N.S.dias[N.eu] || {})[dia()]) u['dias/' + N.eu + '/' + dia()] = 1; grava(u); pintaFolha(); },
+  versaopode() { nativo.pedeInstalar(); }, versaoja() { nativo.instalaJa(); }, versaonao() { lsv('semauto', 1); desenha(); },
   importa() { escolheArq(null); }, poearq() { escolheArq(folha.id); }, lerarq(v) { abreLeitor(v); },
   xarq() { const i = folha.id; pergunta('Remover o arquivo?', 'O arquivo sai deste celular. O livro, o progresso e as citações continuam.', 'Remover arquivo', () => { apagaArquivo(i).then(() => { lsv('lugar.' + i, null); toast('Arquivo removido.'); abre('livro', { id: i, aba: 'livro' }); }, () => toast('Não consegui remover o arquivo.')); }, () => abre('livro', { id: i, aba: 'livro' })); },
   squal() { const v = $('#qlv').value, { file, d } = folha; if (v) return guardaArq(v, file, d); const id = novoId('l'), u = {}, g = (lsv('ultg') || '/').split('/'), o = { titulo: d.titulo.slice(0, 160), autor: (d.autor || '').slice(0, 160), ordem: Math.max(0, ...Object.keys(livros()).map(k => liv(k).ordem || 0)) + 1, casa: 'comprado' }; if (grupos()[g[0]]) o.grupo = g[0]; if (d.paginas) { o.paginas = d.paginas; o.fontePaginas = 'arquivo PDF'; } if (d.isbn) o.isbn = d.isbn; u['casa/livros/' + id] = o; grava(u, { livro: id, txt: 'adicionou o livro' }); return guardaArq(id, file, d); },

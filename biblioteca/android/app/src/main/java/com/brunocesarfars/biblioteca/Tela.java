@@ -53,7 +53,11 @@ public class Tela extends Activity {
   private volatile Uri recebido;
   private volatile String nomeRecebido;
   private android.speech.tts.TextToSpeech voz;
-  private boolean vozPronta;
+  private boolean vozPronta, ocupado;
+  private volatile boolean livre;
+  /** viva: existe; atual: está na frente. */
+  static volatile Tela viva, atual;
+  private final android.os.Handler relogio = new android.os.Handler(android.os.Looper.getMainLooper());
   private WebView web;
   private FrameLayout quadro;
   private String agente, aSalvar;
@@ -64,6 +68,7 @@ public class Tela extends Activity {
     super.onCreate(b);
     quadro = new FrameLayout(this);
     setContentView(quadro);
+    viva = this; convite(this);
     if (b == null) guardaRecebido(getIntent());
     cria(b);
     if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::volta);
@@ -82,7 +87,7 @@ public class Tela extends Activity {
     web.setWebChromeClient(new android.webkit.WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, android.webkit.ValueCallback<Uri[]> c, FileChooserParams p) {
         if (escolha != null) escolha.onReceiveValue(null);
-        escolha = c;
+        escolha = c; ocupado = true;
         try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ESCOLHER); } catch (Exception e) { escolha = null; return false; }
         return true;
       }
@@ -100,7 +105,7 @@ public class Tela extends Activity {
         if (!r.isForMainFrame() && (!r.hasGesture() || "blob".equals(r.getUrl().getScheme()))) return false;
         Uri u = r.getUrl();
         if (u.toString().startsWith(BASE)) return false;
-        if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+        if ("https".equals(u.getScheme())) try { ocupado = true; startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
         return true;
       }
       @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) { if (u.startsWith(BASE)) caiu = false; }
@@ -131,9 +136,23 @@ public class Tela extends Activity {
   private void volta() { if (!caiu && web.canGoBack()) web.goBack(); else finish(); }
   @Override public void onBackPressed() { volta(); }
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (!caiu) web.saveState(b); }
-  @Override protected void onResume() { super.onResume(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
-  @Override protected void onPause() { web.onPause(); super.onPause(); }
-  @Override protected void onDestroy() { if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
+  /* A versão nova entra quando a pessoa sai do aplicativo, nunca com livro ou formulário aberto. */
+  private final Runnable trocaVersao = () -> { if (livre && !ocupado && Atualiza.sozinho(this)) Atualiza.instala(getApplicationContext()); };
+  @Override protected void onStop() { super.onStop(); relogio.postDelayed(trocaVersao, 2500); }
+  @Override protected void onStart() { super.onStart(); relogio.removeCallbacks(trocaVersao); }
+  void avisaVersao() { runOnUiThread(() -> { if (web != null && !isDestroyed()) web.evaluateJavascript("window.__versao&&__versao()", null); }); }
+  void confirmaInstalacao() { runOnUiThread(() -> { Intent i = Atualiza.confirma; if (i == null) return; ocupado = true; try { startActivity(i); } catch (Exception e) { Atualiza.muda("erro"); } }); }
+
+  /** O convite vem só no arquivo enviado em mãos; fica guardado para as atualizações, que chegam sem ele. */
+  static String convite(android.content.Context c) {
+    String v = ""; try (InputStream e = c.getAssets().open("convite.txt")) { v = new String(tudo(e, 200), StandardCharsets.UTF_8).trim(); } catch (Exception x) { }
+    android.content.SharedPreferences g = c.getSharedPreferences("convite", MODE_PRIVATE);
+    if (v.isEmpty()) return g.getString("c", ""); if (!v.equals(g.getString("c", ""))) g.edit().putString("c", v).apply(); return v;
+  }
+
+  @Override protected void onResume() { super.onResume(); atual = this; ocupado = false; avisaVersao(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
+  @Override protected void onPause() { atual = null; web.onPause(); super.onPause(); }
+  @Override protected void onDestroy() { if (viva == this) viva = null; relogio.removeCallbacksAndMessages(null); if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
 
   private void responde(String id, String valor, String erro) {
     runOnUiThread(() -> {
@@ -151,10 +170,11 @@ public class Tela extends Activity {
 
   class Ponte {
     @JavascriptInterface public String convite() {
-      try (InputStream e = getAssets().open("convite.txt")) { return new String(tudo(e, 200), StandardCharsets.UTF_8).trim(); } catch (Exception x) { return ""; }
+      return Tela.convite(Tela.this);
     }
 
     @JavascriptInterface public void entrar(String id) {
+      ocupado = true;
       runOnUiThread(() -> {
         GetCredentialRequest p = new GetCredentialRequest.Builder().addCredentialOption(new GetSignInWithGoogleOption.Builder(CLIENTE).build()).build();
         CredentialManager.create(Tela.this).getCredentialAsync(Tela.this, p, new CancellationSignal(), getMainExecutor(), new CredentialManagerCallback<GetCredentialResponse, GetCredentialException>() {
@@ -173,6 +193,7 @@ public class Tela extends Activity {
     }
 
     @JavascriptInterface public void escanear(String id) {
+      ocupado = true;
       runOnUiThread(() -> {
         GmsBarcodeScanner l = GmsBarcodeScanning.getClient(Tela.this, new GmsBarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13).enableAutoZoom().build());
         ModuleInstall.getClient(Tela.this).installModules(ModuleInstallRequest.newBuilder().addApi(l).build());
@@ -183,7 +204,7 @@ public class Tela extends Activity {
 
     @JavascriptInterface public void salvar(String nome, String tipo, String texto) {
       runOnUiThread(() -> {
-        aSalvar = texto;
+        aSalvar = texto; ocupado = true;
         try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR); }
         catch (Exception e) { aSalvar = null; responde("salvo", null, "Este celular não deixou escolher onde salvar."); }
       });
@@ -230,6 +251,16 @@ public class Tela extends Activity {
     }
     @JavascriptInterface public void calar() { runOnUiThread(() -> { if (voz != null) voz.stop(); }); }
 
+    @JavascriptInterface public int versao() { return (int) Atualiza.versao(Tela.this); }
+    @JavascriptInterface public String estadoVersao() { return Atualiza.estado; }
+    @JavascriptInterface public boolean podeInstalar() { return Atualiza.pode(Tela.this); }
+    @JavascriptInterface public boolean instalaSozinho() { return android.os.Build.VERSION.SDK_INT >= 31; }
+    @JavascriptInterface public void livre(boolean sim) { livre = sim; }
+    @JavascriptInterface public void baixaVersao(int nova, String sha) { fundo.execute(() -> Atualiza.baixa(getApplicationContext(), nova, sha)); }
+    @JavascriptInterface public void instalaJa() { runOnUiThread(() -> { if (Atualiza.confirma != null) confirmaInstalacao(); else Atualiza.instala(getApplicationContext()); }); }
+    /** Abre a tela do Android em que a pessoa autoriza a Biblioteca a se atualizar. */
+    @JavascriptInterface public void pedeInstalar() { runOnUiThread(() -> { ocupado = true; try { startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName()))); } catch (Exception e) { } }); }
+
     @JavascriptInterface public void toque() { runOnUiThread(() -> web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)); }
 
     /** Tela acesa enquanto a pessoa está na tela de leitura. */
@@ -251,6 +282,7 @@ public class Tela extends Activity {
           if (partilha) runOnUiThread(() -> {
             Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             i.setClipData(android.content.ClipData.newRawUri(nome, u));
+            ocupado = true;
             startActivity(Intent.createChooser(i, "Compartilhar retrospectiva"));
           });
           responde(id, "ok", null);

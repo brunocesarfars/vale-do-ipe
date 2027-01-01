@@ -1,3 +1,4 @@
+import os
 # Conduz o aplicativo num Android emulado e fotografa cada passo.
 import json,subprocess,time,urllib.request,websocket,os
 os.makedirs('saida',exist_ok=True);P='com.brunocesarfars.biblioteca';log=open('saida/prova.txt','w')
@@ -48,6 +49,14 @@ for q in ['Confiçoes de Santo Augostinho','Timothy Keller']:
     if q.startswith(('Conf','xq')): foto('pesquisa-'+q[:4])
     sh('input keyevent 4');time.sleep(1)
 def poe(sel,v): return js("(()=>{const e=document.querySelector("+json.dumps(sel)+");if(!e)return 'nao achei';e.value="+json.dumps(v)+";e.dispatchEvent(new Event('input',{bubbles:true}));e.dispatchEvent(new Event('change',{bubbles:true}));return 'ok'})()")
+if os.path.exists('mais-uma.apk'):
+    import hashlib
+    H=hashlib.sha256(open('mais-uma.apk','rb').read()).hexdigest();V=lambda:sh('dumpsys package '+P+' | grep versionCode')
+    tenta('inicio',lambda:toca('.nav [data-v=inicio]'));time.sleep(1);diz('VERSAO ANTES',V());tenta('FAIXA SEM PERMISSAO',lambda:js("[...document.querySelectorAll('.faixa')].map(e=>e.innerText.slice(0,70)).join(' # ')"));foto('v1-faixa')
+    tenta('permitir',lambda:toca('[data-a=versaopode]'));time.sleep(3);foto('v2-android');diz('TELA DO ANDROID',sh('dumpsys window | grep mCurrentFocus'));sh('input keyevent 4');time.sleep(1);sh('appops set '+P+' REQUEST_INSTALL_PACKAGES allow');sh('mkdir -p /sdcard/Android/data/'+P+'/files');diz(adb('push','mais-uma.apk','/sdcard/Android/data/'+P+'/files/teste.apk').decode()[-90:])
+    vivo('antes de atualizar');js("localStorage.setItem('prova','ficou')");js(f"Nativo.baixaVersao(6,'{'0'*64}')");time.sleep(5);tenta('ARQUIVO ERRADO',lambda:js("Nativo.estadoVersao()"));js(f"Nativo.baixaVersao(6,'{H}')");time.sleep(8);tenta('ESTADO',lambda:js("Nativo.estadoVersao()+' pode='+Nativo.podeInstalar()"));foto('v3-pronta')
+    tenta('abre livro',lambda:toca('.nav [data-v=estante]'));time.sleep(1);tenta('livro',lambda:toca('[data-a=abre][data-v=l05]'));time.sleep(1);sh('input keyevent 3');time.sleep(9);diz('COM LIVRO ABERTO NAO TROCA',V());sh('am start -n '+P+'/.Tela');time.sleep(3);tenta('fecha',lambda:toca('.fc-topo [data-a=fecha]'));time.sleep(1)
+    sh('input keyevent 3');time.sleep(16);diz('VERSAO DEPOIS DE SAIR',V());foto('v4-fora');abre();time.sleep(10);tenta('DADOS',lambda:js("localStorage.getItem('prova')+' eu='+localStorage.getItem('biblioteca.v1.eu')+' versao='+Nativo.versao()+' livros='+document.querySelectorAll('.nav').length"));foto('v5-aberta')
 import re as _re
 adb('push','amostras/quatro-amores.epub','/sdcard/Download/quatro-amores.epub');adb('push','amostras/peregrino.pdf','/sdcard/Download/peregrino.pdf');sh('content call --method scan_volume --uri content://media --arg external_primary')
 def acha(t):
