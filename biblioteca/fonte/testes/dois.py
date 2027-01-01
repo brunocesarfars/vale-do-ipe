@@ -34,7 +34,7 @@ try:
     toca(Fr,'[data-v=l02][data-a=abre]');toca(Fr,'[data-a=st][data-v=lido]');toca(Fr,'[data-a=nota5][data-v="5"]');Fr.fill('#resenha','SEGREDO final');Fr.press('#resenha','Tab');Fr.fill('#ntexto','NOTA150');Fr.fill('#npag','150');toca(Fr,'[data-a=addnota]')
     B.wait_for_timeout(1500);ok('placar do Bruno mostra Fran 1 de 24','Fran 1 de 24 lidos' in B.inner_text('.meta').replace('\n',' '));ok('lido ✓ aparece','lido ✓' in B.inner_text('[data-v=l02][data-a=abre]'))
     toca(B,'[data-v=l02][data-a=abre]');t=B.inner_text('.fc-corpo');arm=B.evaluate('JSON.stringify(localStorage)')
-    ok('Bruno não recebe resenha nem nota (nem na memória do celular)','SEGREDO' not in t+arm and 'NOTA150' not in t+arm and 'Abre para você' in t and '1 nota' in t);B.screenshot(path='/tmp/s_trava.png')
+    ok('Bruno não recebe resenha nem nota (nem na memória do celular)','SEGREDO' not in t+arm and 'NOTA150' not in t+arm and 'Abre para você' in t and '1 mensagem' in t);B.screenshot(path='/tmp/s_trava.png')
     B.fill('#pagina','149');B.press('#pagina','Enter');B.wait_for_timeout(700);ok('na página 149 segue travada','NOTA150' not in B.inner_text('.fc-corpo'))
     B.fill('#pagina','150');B.press('#pagina','Enter');B.wait_for_timeout(1000);ok('na página 150 a nota abre','NOTA150' in B.inner_text('.fc-corpo') and 'SEGREDO' not in B.inner_text('.fc-corpo'))
     toca(B,'[data-a=st][data-v=lido]');B.wait_for_timeout(1000);ok('terminou, a resenha abre','SEGREDO' in B.inner_text('.fc-corpo'));ok('ficha sem rolagem horizontal',larg(B))

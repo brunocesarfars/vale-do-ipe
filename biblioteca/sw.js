@@ -1,5 +1,5 @@
 // Rede primeiro (até 4 s), cópia guardada depois. Nunca recarrega a página sozinho.
-const C='biblioteca-app-8dabd6a52e',I='biblioteca-capas-1',A=['./','estilo.css','app.js','manifest.webmanifest','icone-192.png','fontes/literata.woff2','fontes/figtree.woff2'];
+const C='biblioteca-app-fe2f24bbe8',I='biblioteca-capas-1',A=['./','estilo.css','app.js','manifest.webmanifest','icone-192.png','fontes/literata.woff2','fontes/figtree.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil(caches.open(C).then(c=>Promise.all(A.map(u=>fetch(new Request(u,{cache:'reload'})).then(r=>{if(!r.ok)throw 0;return c.put(u,r);})))));});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.indexOf('biblioteca-')===0&&x!==C&&x!==I).map(x=>caches.delete(x)))).then(()=>self.clients.claim()));});
 self.addEventListener('fetch',e=>{

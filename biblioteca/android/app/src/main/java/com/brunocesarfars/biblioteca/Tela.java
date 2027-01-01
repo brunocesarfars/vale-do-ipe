@@ -154,6 +154,27 @@ public class Tela extends Activity {
       });
     }
 
+    /** Guarda a retrospectiva na galeria e, se pedido, abre a lista de aplicativos para compartilhar. */
+    @JavascriptInterface public void imagem(String id, String nome, String b64, boolean partilha) {
+      fundo.execute(() -> {
+        try {
+          if (android.os.Build.VERSION.SDK_INT < 29) throw new Exception("Neste Android não dá para salvar direto. Tire um print da imagem.");
+          byte[] d = android.util.Base64.decode(b64, android.util.Base64.DEFAULT);
+          android.content.ContentValues v = new android.content.ContentValues();
+          v.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, nome); v.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "image/jpeg"); v.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH, "Pictures/Biblioteca");
+          Uri u = getContentResolver().insert(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, v);
+          if (u == null) throw new Exception("Não consegui salvar na galeria.");
+          try (OutputStream s = getContentResolver().openOutputStream(u)) { s.write(d); }
+          if (partilha) runOnUiThread(() -> {
+            Intent i = new Intent(Intent.ACTION_SEND).setType("image/jpeg").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            i.setClipData(android.content.ClipData.newRawUri(nome, u));
+            startActivity(Intent.createChooser(i, "Compartilhar retrospectiva"));
+          });
+          responde(id, "ok", null);
+        } catch (Exception e) { responde(id, null, e.getMessage() == null ? "Não consegui salvar a imagem." : e.getMessage()); }
+      });
+    }
+
     /** Só lê páginas das lojas conhecidas, inclusive depois de cada desvio. */
     @JavascriptInterface public void ler(String id, String endereco) {
       fundo.execute(() -> {
