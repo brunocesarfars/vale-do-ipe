@@ -24,6 +24,9 @@ def vivo(n):
 abre=lambda: sh(f'am start -n {P}/.Tela')
 toca=lambda s:js(f"(()=>{{const e=document.querySelector(`{s}`);if(!e)return 'nao achei';e.click();return 'ok'}})()")
 diz(subprocess.run(['adb','install','-r','app/build/outputs/apk/debug/app-debug.apk'],capture_output=True,timeout=180).stdout.decode());adb('logcat','-c')
+for _ in range(30):
+    if '1 received' in sh('ping -c1 -W2 8.8.8.8') or 'bytes from' in sh('ping -c1 -W2 github.com') or 'VALIDATED' in sh('dumpsys connectivity | grep -m3 VALIDATED'): break
+    time.sleep(2)
 reg=subprocess.Popen(['adb','logcat','-v','time'],stdout=open('/tmp/log.txt','w'),stderr=subprocess.DEVNULL)
 abre();time.sleep(1.2);foto('0-abertura');time.sleep(19);foto('1-abre')
 tenta('ponte',lambda:js("typeof Nativo.entrar+' convite=['+Nativo.convite()+']'"))
