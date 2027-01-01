@@ -32,7 +32,8 @@ jobs:
           profile: pixel_6
           disable-animations: true
           working-directory: biblioteca/android
-          script: timeout -k 5 480 python3 prova.py || true
+          emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
+          script: timeout -k 5 600 python3 prova.py || true
       - name: Entrega
         if: always()
         run: |
