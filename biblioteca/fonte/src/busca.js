@@ -1,5 +1,5 @@
 // Busca de páginas, capas e preço em fontes públicas.
-import { isbn13, isbn10, mesmoLivro, lerPreco, norm } from './dados.js';
+import { isbn13, isbn10, mesmoLivro, lerPreco, norm, corrige, parecenca, fortes } from './dados.js';
 import { nativo, pedeNativo } from './nativo.js';
 const direto = url => nativo ? tenta(pedeNativo('ler', 26000, url)) : Promise.resolve(null);
 const pede = (url, ms, texto) => {
@@ -23,20 +23,33 @@ const gIsbn = v => ((v.industryIdentifiers || []).map(x => isbn13(x.identifier))
 // Catálogo público da Livraria Martins Fontes Paulista: título, autor, páginas, ISBN, capa e preço.
 const MF = 'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search';
 const lista = t => { try { const j = JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']') + 1)); return Array.isArray(j) ? j : null; } catch (e) { return null; } };
-async function mf(resto) {
-  // A loja não responde direto a outros sites, então a leitura passa por um leitor público.
-  const u = MF + resto;
-  let t = await direto(u), j = t && lista(t);
-  if (!j) { t = await tenta(pede('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 9000, true)); j = t && lista(t); }
-  if (!j) { t = await tenta(pede('https://r.jina.ai/' + u, 15000, true)); j = t && lista(t.slice(Math.max(0, t.indexOf('Markdown Content:')))); }
-  if (!Array.isArray(j)) return null;
+const livre = t => { try { return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch (e) { return null; } };
+async function leCatalogo(u, abre, curto) {
+  // A loja não responde direto a outros sites, então fora do APK a leitura passa por um leitor público.
+  let t = await direto(u), j = t && abre(t);
+  if (!j) { t = await tenta(pede('https://api.allorigins.win/raw?url=' + encodeURIComponent(u), 9000, true)); j = t && abre(t); }
+  if (!j && !curto) { t = await tenta(pede('https://r.jina.ai/' + u, 15000, true)); j = t && abre(t.slice(Math.max(0, t.indexOf('Markdown Content:')))); }
+  return j || null;
+}
+const RAIZ_MF = 'https://www.martinsfontespaulista.com.br';
+/** Busca aproximada da loja: aceita grafia errada, mas traz muita coisa solta. */
+async function mfAprox(q) {
+  const j = await leCatalogo(RAIZ_MF + '/api/io/_v/api/intelligent-search/product_search/?count=24&page=1&fuzzy=auto&query=' + encodeURIComponent(q), livre);
+  if (!j || !Array.isArray(j.products)) return null;
+  return j.products.map(p => { const o = Object.assign({}, p, { link: RAIZ_MF + p.link }); (p.properties || []).forEach(x => { o[x.name] = x.values; }); return doCatalogo(o); });
+}
+/** Títulos que têm palavra começando assim. */
+async function comeco(p) {
+  const j = await leCatalogo(RAIZ_MF + '/buscaautocomplete?maxRows=50&productNameContains=' + encodeURIComponent(p), livre, true);
+  return ((j && j.itemsReturned) || []).filter(x => (x.items || []).length).map(x => x.name);
+}
+async function mf(resto) { const j = await leCatalogo(MF + resto, lista); return j ? j.map(doCatalogo) : null; }
+function doCatalogo(p) {
   const um = (p, k) => String((p[k] || [])[0] || '').trim();
-  return j.map(p => {
     const it = (p.items || [])[0] || {}, of = (((it.sellers || [])[0] || {}).commertialOffer) || {}, img = (it.images || [])[0];
     const t = String(p.productName || '').replace(/^(.*?),\s*(OS|AS|O|A)(?=$|\s*[-–:(])/i, '$2 $1');
     const autor = um(p, 'Autor').split(';').map(a => a.split(',').reverse().map(x => x.trim()).join(' ')).join(' e ');
     return { titulo: bonito(t), autor: bonito(autor), paginas: parseInt(um(p, 'Número de páginas'), 10) || null, isbn: isbn13(um(p, 'ISBN')) || isbn13(it.ean), capa: img ? img.imageUrl.replace(/^http:/, 'https:').replace(/\?.*$/, '') : null, idioma: um(p, 'Idioma'), preco: of.IsAvailable !== false && of.Price > 3 ? of.Price : null, link: p.link };
-  });
 }
 const bonito = t => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(\-.])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E|A|O|Em|Ao|À|Para|Com|Que)(?= )/g, m => m.toLowerCase()) : t;
 const FMF = 'Martins Fontes Paulista';
@@ -107,8 +120,23 @@ export async function boas(lista) {
 }
 /** Pesquisa livre para adicionar livro. */
 export async function pesquisa(q) {
-  const vis = {}, m = await mf('/' + encodeURIComponent(q.replace(/[?/]/g, ' ')) + '?_from=0&_to=11');
-  if (m && m.length) return m.filter(x => { const k = norm(x.titulo + x.autor); return !vis[k] && (vis[k] = 1); }).slice(0, 8).map(x => Object.assign(x, { fontePaginas: FMF }));
+  const vis = {}, unico = x => { const k = norm(x.titulo + x.autor); return !vis[k] && (vis[k] = 1); };
+  const exata = t => mf('/' + encodeURIComponent(t.replace(/[?/]/g, ' ').trim()) + '?_from=0&_to=23');
+  const ordena = (l, t) => l.filter(unico).map(x => ({ x, n: parecenca(t, x) })).filter(y => y.n >= 0.5).sort((a, b) => b.n - a.n).slice(0, 8).map(y => Object.assign(y.x, { fontePaginas: FMF }));
+  const m = await exata(q);
+  if (m && m.length) return m.filter(unico).slice(0, 8).map(x => Object.assign(x, { fontePaginas: FMF }));
+  // Nada com essa grafia: descobre as palavras certas no próprio catálogo e pesquisa de novo.
+  let certo = q;
+  if (m) {
+    const [apr, nomes] = await Promise.all([mfAprox(q), Promise.all(fortes(q).filter(p => p.length > 3).slice(0, 5).map(p => comeco(norm(p).slice(0, p.length > 6 ? 5 : 3))))]);
+    const soltos = apr || [];
+    certo = corrige(q, [].concat(...nomes, soltos.map(x => x.titulo + ' ' + x.autor)));
+    const f = fortes(certo);
+    const mais = await Promise.all([certo, f.join(' ')].concat(f.length > 2 ? [f.slice(0, 2).join(' '), f[0] + ' ' + f[f.length - 1]] : []).filter((t, i, l) => t && norm(t) !== norm(q) && l.findIndex(z => norm(z) === norm(t)) === i).map(exata));
+    const r = ordena([].concat(...mais.map(x => x || []), soltos), certo);
+    if (r.length) { if (norm(certo) !== norm(q)) r.certo = certo; return r; }
+  }
+  q = certo;
   const g = await gb(q);
   let r = ((g && g.items) || []).map(x => x.volumeInfo).filter(v => v.title).map(v => ({ titulo: v.title + (v.subtitle && v.title.length < 12 ? ': ' + v.subtitle : ''), autor: (v.authors || []).join(' e '), paginas: v.pageCount || null, isbn: gIsbn(v), capa: gCapa(v), pt: /^pt/.test(v.language || '') }));
   if (!r.length) {
@@ -116,7 +144,7 @@ export async function pesquisa(q) {
     if (!o && !g && !m) return null;
     r = ((o && o.docs) || []).map(d => ({ titulo: d.title, autor: (d.author_name || []).join(' e '), capa: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : null }));
   }
-  return r.sort((a, b) => (b.pt ? 1 : 0) - (a.pt ? 1 : 0)).filter(x => { const k = norm(x.titulo + x.autor); return !vis[k] && (vis[k] = 1); }).slice(0, 8);
+  return r.sort((a, b) => (b.pt ? 1 : 0) - (a.pt ? 1 : 0)).filter(unico).slice(0, 8);
 }
 /** Lê a página da loja por um leitor público (o navegador não pode abrir a loja direto). */
 export async function lerLoja(url) {

@@ -30,6 +30,11 @@ tenta('entrar',lambda:toca('[data-a=google]'));time.sleep(10);foto('3-google');t
 tenta('mensagem',lambda:js("(document.querySelector('.fc-corpo .erro')||{}).textContent||'sem erro'"))
 sh('input keyevent 4');time.sleep(3);tenta('voltar fecha a folha e fica no app',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'));foto('5-lista')
 tenta('livros',lambda:js("document.querySelectorAll('.livro').length"))
+for q in ['Confiçoes de Santo Augostinho','confisoes agostinho','Cristianismo puro e simplis','o pelegrino','teolojia sistematica grudem','Conhecendo a Deus packer','Manso e humilde','crime e castigo dostoievisk','xqzw vbnk']:
+    tenta('abre adicionar',lambda:toca('[data-a=add]'));time.sleep(1)
+    tenta('PESQUISA '+q,lambda:js("(async()=>{const e=document.querySelector('#aq');e.value="+json.dumps(q)+";e.dispatchEvent(new Event('input',{bubbles:true}));const t=Date.now();document.querySelector('[data-a=pesq]').click();await new Promise(r=>setTimeout(r,300));while(/Pesquisando/.test(document.querySelector('[data-a=pesq]').textContent)&&Date.now()-t<40000)await new Promise(r=>setTimeout(r,300));return Math.round((Date.now()-t)/100)/10+'s '+((document.querySelector('.fc-corpo .det[role=status]')||{}).textContent||'')+' || '+[...document.querySelectorAll('.res button')].slice(0,5).map(b=>b.innerText.replace(/\\s+/g,' ')).join(' || ')})()",50000));time.sleep(2)
+    if q.startswith(('Conf','xq')): foto('pesquisa-'+q[:4])
+    sh('input keyevent 4');time.sleep(1)
 L="new Promise(ok=>{const a=window.__nativo;window.__nativo=(i,v,e)=>{if(i!=='zz')return a(i,v,e);window.__nativo=a;ok(e?'ERRO '+e:v.length+' letras; '+F(v))};Nativo.ler('zz','%s')})"
 tenta('loja desconhecida',lambda:js("(()=>{const F=v=>v.slice(0,50);return "+L%'https://example.com/'+"})()"))
 tenta('Martins Fontes',lambda:js("(()=>{const F=v=>{try{const j=JSON.parse(v);return j.length+' livros, '+j[0].productName+', R$ '+j[0].items[0].sellers[0].commertialOffer.Price}catch(e){return v.slice(0,80)}};return "+L%'https://www.martinsfontespaulista.com.br/api/catalog_system/pub/products/search/manso%20e%20humilde?_from=0&_to=2'+"})()"))

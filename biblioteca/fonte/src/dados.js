@@ -152,3 +152,41 @@ const cel = v => { let s = v == null ? '' : String(v); if (/^[=+\-@\t\r]/.test(s
 export const csv = linhas => '\ufeff' + linhas.map(l => l.map(cel).join(';')).join('\r\n');
 
 export const CAPAS_RUINS = /556342\/728820|images\/P\/8573118725/;
+
+/* ---------- Pesquisa que tolera erro de digitação ---------- */
+/** Como a palavra soa: confiçoes, confisões e confissões ficam iguais. */
+export const som = p => norm(String(p || '').replace(/[çÇ]/g, 'ss')).replace(/ph/g, 'f').replace(/sc(?=[ei])|xc(?=[ei])|c(?=[ei])|z/g, 's').replace(/qu(?=[ei])|ck/g, 'k').replace(/c(?!h)/g, 'k').replace(/g(?=[ei])/g, 'j').replace(/y/g, 'i').replace(/w/g, 'v').replace(/([^clns])h|\bh/g, '$1').replace(/m(?=[^aeiou]|$)/g, 'n').replace(/(.)\1+/g, '$1');
+export function distancia(a, b) {
+  let ant = Array.from({ length: b.length + 1 }, (_, i) => i), ant2 = null;
+  for (let i = 1; i <= a.length; i++) {
+    const at = [i];
+    for (let j = 1; j <= b.length; j++) {
+      at[j] = Math.min(ant[j] + 1, at[j - 1] + 1, ant[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (ant2 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) at[j] = Math.min(at[j], ant2[j - 2] + 1);
+    }
+    ant2 = ant; ant = at;
+  }
+  return ant[b.length];
+}
+const MIUDAS = /^(a|o|as|os|e|de|da|do|das|dos|em|no|na|nos|nas|um|uma|com|por|para|que|ao|the|of)$/;
+export const palavras = q => String(q || '').toLowerCase().split(/[^a-z0-9à-ÿ]+/).filter(Boolean);
+export const fortes = q => palavras(q).filter(p => p.length > 2 && !MIUDAS.test(norm(p)));
+const folga = p => p.length < 4 ? 0 : p.length < 6 ? 1 : p.length < 9 ? 2 : 3;
+/** Troca cada palavra pela mais parecida que existe nos títulos e autores dados. */
+export function corrige(q, textos) {
+  const voc = {}; textos.forEach(t => palavras(t).forEach(p => { if (p.length > 2) voc[p] = (voc[p] || 0) + 1; }));
+  const lista = Object.keys(voc).map(p => ({ p, n: norm(p), s: som(p), q: voc[p] }));
+  return palavras(q).map(p => {
+    const n = norm(p), s = som(p);
+    if (p.length < 4 || MIUDAS.test(n) || lista.some(v => v.n === n)) return p;
+    let m = null;
+    lista.forEach(v => { const d = distancia(s, v.s) + distancia(n, v.n) / 10; if (distancia(s, v.s) <= folga(s) && (!m || d < m.d - 1e-9 || (Math.abs(d - m.d) < 1e-9 && v.q > m.q))) m = { d, p: v.p, q: v.q }; });
+    return m ? m.p : p;
+  }).join(' ');
+}
+/** 0 a 1: quanto do que a pessoa digitou aparece neste livro. */
+export function parecenca(q, livro) {
+  const t = palavras(livro.titulo + ' ' + (livro.autor || '')).map(som), f = fortes(q).map(som); if (!f.length) return 0;
+  const nota = f.reduce((a, p) => a + Math.max(0, ...t.map(x => x === p ? 1 : distancia(p, x) <= folga(p) && folga(p) ? 1 - distancia(p, x) / p.length : x.length > 3 && p.length > 3 && x.indexOf(p) === 0 ? 0.8 : 0)), 0) / f.length;
+  return nota - Math.min(0.15, Math.max(0, fortes(livro.titulo).length - f.length) * 0.015);
+}

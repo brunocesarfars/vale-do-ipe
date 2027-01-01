@@ -283,7 +283,7 @@ async function pesq(q) {
   if (i) { const x = await porIsbn(i); r = x && x.titulo ? [Object.assign(x, { capa: ((await boas(x.capas))[0] || {}).url })] : x && x.achou === false ? [] : null; }
   else r = await pesquisa(q);
   if (folha !== f) return; f.oc = false;
-  if (!r) f.msg = 'As fontes não responderam. Tente de novo ou digite os dados à mão.'; else if (!r.length) f.msg = i ? 'ISBN não encontrado. Digite os dados à mão.' : 'Nada encontrado. Confira o título ou digite os dados à mão.';
+  if (!r) f.msg = 'As fontes não responderam. Tente de novo ou digite os dados à mão.'; else if (!r.length) f.msg = i ? 'ISBN não encontrado. Digite os dados à mão.' : 'Nada encontrado. Confira o título ou digite os dados à mão.'; else if (r.certo) f.msg = 'Mostrando resultados para “' + r.certo + '”.';
   f.res = r || []; f.isbnq = i; pintaFolha();
 }
 

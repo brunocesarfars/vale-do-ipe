@@ -1,3 +1,4 @@
+import { corrige as _cor, parecenca as _par, som as _som } from '../src/dados.js';
 import { lerPreco as lerPreco } from '../src/dados.js';
 import * as d from '../src/dados.js';import assert from 'assert';
 const s=d.semente(),L=Object.values(s.livros);assert.equal(L.length,24);
@@ -17,4 +18,10 @@ assert(d.csv([['=SOMA(1)','a"b']]).includes('"\'=SOMA(1)";"a""b"'));{ const e = 
   e(lerPreco('<div>De: <s><span>R$ 69,90</span></s></div><div>Por <b>R$</b>&nbsp;<b>41,50</b> ou 3x de <b>R$ 13,83</b></div>'), 41.5);
   e(lerPreco('<html><script>var a="R$ 9,99"</script><p>Frete R$ 12,00</p><p>R$ 1.234,56</p>'), 1234.56);
   e(lerPreco('Preço ~~R$ 80,00~~ R$ 55,00'), 55); }
+{ const e = (a, b) => { if (a !== b) { console.log('ERRO pesquisa', a, '|', b); process.exit(1); } };
+  const v = ['confissões de santo agostinho', 'a confiança no amor', 'configuração', 'augusto cury', 'teologia sistemática Wayne Grudem', 'cristianismo puro e simples C. S. Lewis', 'o peregrino John Bunyan', 'nietzsche', 'Dostoiévski crime e castigo'];
+  e(_cor('Confiçoes de Santo Augostinho', v), 'confissões de santo agostinho'); e(_cor('confisoes agustinho', v), 'confissões agostinho');
+  e(_cor('teolojia sistematica', v), 'teologia sistematica'); e(_cor('o pelegrino', v), 'o peregrino'); e(_cor('cristianismo puro e simplis luis', v), 'cristianismo puro e simples luis');
+  e(_cor('crime e castigo dostoievisk', v), 'crime e castigo dostoiévski'); e(_cor('xyzw', v), 'xyzw');
+  const q = 'confissões de santo agostinho'; if (!(_par(q, { titulo: 'Confissões', autor: 'Santo Agostinho' }) > _par(q, { titulo: 'Santa Mônica: mãe de Santo Agostinho', autor: 'A. Brugnolo' }))) { console.log('ERRO ordem'); process.exit(1); } }
 console.log('contas: ok');
