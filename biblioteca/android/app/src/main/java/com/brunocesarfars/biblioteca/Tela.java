@@ -69,6 +69,8 @@ public class Tela extends Activity {
     WebSettings s = web.getSettings();
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
     agente = s.getUserAgentString().replace("; wv", "").replaceFirst("Version/\\S+ ", "");
+    web.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false);
+    web.setHapticFeedbackEnabled(true);
     web.addJavascriptInterface(new Ponte(), "Nativo");
     web.setWebViewClient(new WebViewClient() {
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -152,6 +154,27 @@ public class Tela extends Activity {
         try { startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(tipo).putExtra(Intent.EXTRA_TITLE, nome), SALVAR); }
         catch (Exception e) { aSalvar = null; responde("salvo", null, "Este celular não deixou escolher onde salvar."); }
       });
+    }
+
+    /** Cores da barra de cima e da de baixo, com ícones claros ou escuros conforme o fundo. */
+    @JavascriptInterface public void barras(String cima, String baixo) {
+      runOnUiThread(() -> {
+        try {
+          int a = android.graphics.Color.parseColor(cima), b = android.graphics.Color.parseColor(baixo);
+          android.view.Window j = getWindow(); j.setStatusBarColor(a); j.setNavigationBarColor(b); quadro.setBackgroundColor(a);
+          android.view.View d = j.getDecorView(); int f = d.getSystemUiVisibility() & ~(android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+          if (android.graphics.Color.luminance(a) > .18f) f |= android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+          if (android.graphics.Color.luminance(b) > .18f) f |= android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+          d.setSystemUiVisibility(f);
+        } catch (Exception e) { }
+      });
+    }
+
+    @JavascriptInterface public void toque() { runOnUiThread(() -> web.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)); }
+
+    /** Tela acesa enquanto a pessoa está na tela de leitura. */
+    @JavascriptInterface public void acesa(boolean sim) {
+      runOnUiThread(() -> { if (sim) getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); });
     }
 
     /** Guarda a retrospectiva na galeria e, se pedido, abre a lista de aplicativos para compartilhar. */

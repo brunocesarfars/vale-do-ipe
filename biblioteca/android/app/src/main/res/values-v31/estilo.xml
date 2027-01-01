@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowBackground">@color/papel</item>
+    <item name="android:statusBarColor">@color/papel</item>
+    <item name="android:navigationBarColor">@color/papel</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar">true</item>
+    <item name="android:colorAccent">#1F4A38</item>
+    <item name="android:windowSplashScreenBackground">@color/laca</item>
+    <item name="android:windowSplashScreenAnimatedIcon">@mipmap/ic_frente</item>
+  </style>
+</resources>

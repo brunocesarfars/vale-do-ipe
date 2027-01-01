@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="papel">#F9F6EF</color>
+  <color name="laca">#12291F</color>
   <style name="Tema" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/papel</item>
     <item name="android:statusBarColor">@color/papel</item>

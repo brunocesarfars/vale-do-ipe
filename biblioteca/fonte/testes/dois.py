@@ -1,5 +1,7 @@
 import json,subprocess,time,urllib.request,sys,re
 from playwright.sync_api import sync_playwright
+import sys;sys.path.insert(0,"/home/claude/bib/testes")
+from nav import Cel
 srv=subprocess.Popen(['python3','-m','http.server','8770','--bind','127.0.0.1'],cwd='/home/claude/bib/teste',stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL);time.sleep(1)
 op=urllib.request.build_opener(urllib.request.ProxyHandler({}))
 banco=lambda:json.load(op.open('http://127.0.0.1:5998/')) or {}
@@ -14,8 +16,8 @@ try:
     def cel(uid):
         c=b.new_context(viewport={'width':390,'height':844},device_scale_factor=2,has_touch=True,is_mobile=True,locale='pt-BR',timezone_id='America/Sao_Paulo',accept_downloads=True)
         c.route(re.compile(r'^https://'),lambda r:r.abort())
-        g=c.new_page();g.on('pageerror',lambda e:er.append(uid+': '+str(e)));g.goto(U+'?uid='+uid);return c,g
-    def toca(g,s,i=0): g.locator(s).nth(i).click()
+        g=Cel(c.new_page());g.on('pageerror',lambda e:er.append(uid+': '+str(e)));g.goto(U+'?uid='+uid);return c,g
+    def toca(g,s,i=0): g.toca(s,i)
     def larg(g): return g.evaluate("Math.max(document.documentElement.scrollWidth,...[...document.querySelectorAll('.fc-corpo')].map(e=>e.scrollWidth))")<=390
     def liga(g,q):
         toca(g,f'[data-a=eu][data-v={q}]');ok(q+' vê 24 livros',g.locator('.livro').count()==24)
@@ -25,7 +27,7 @@ try:
     cb,B=cel('B')
     # Bruno mexe antes de ligar
     toca(B,'[data-a=eu][data-v=bruno]');toca(B,'[data-v=l05][data-a=abre]');toca(B,'[data-a=st][data-v=lendo]');B.fill('#pagina','72');B.press('#pagina','Enter');B.wait_for_timeout(300)
-    ok('72 de 288 páginas dá 25%','25%' in B.inner_text('.num'));toca(B,'[data-a=fecha]');B.reload();B.wait_for_selector('.livro');ok('fechou e reabriu sem perder',"25%" in B.inner_text('[data-v=l05][data-a=abre]'))
+    ok('72 de 288 páginas dá 25%','25%' in B.inner_text('.num'));toca(B,'[data-a=fecha]');B.reload();B.wait_for_selector('.nav');ok('fechou e reabriu sem perder',"25%" in B.inner_text('[data-v=l05][data-a=abre]'))
     B.evaluate("localStorage.removeItem('biblioteca.v1.eu')");B.goto(U+'?uid=B');B.wait_for_selector('.quem-e')
     liga(B,'bruno');B.wait_for_timeout(1200);d=banco()['biblioteca'];ok('24 livros no banco',len(d['casa']['livros'])==24);ok('progresso feito antes de ligar subiu',d['pessoal']['bruno']['l05']['pagina']==72)
     cf,Fr=cel('F');liga(Fr,'fran');Fr.wait_for_timeout(900)
@@ -62,14 +64,14 @@ try:
     for k in('csv','json'):
         with B.expect_download() as dl: toca(B,f'[data-a={k}]')
         c=open(dl.value.path(),encoding='utf-8-sig',newline='').read();ok('exportou '+k,(c.count('\r\n')==24) if k=='csv' else len(json.loads(c)['dados']['casa']['livros'])==24)
-    toca(B,'[data-a=stats]');B.screenshot(path='/tmp/s_stats.png');ok('estatísticas sem rolagem horizontal',larg(B));toca(B,'[data-a=fecha]')
+    toca(B,'[data-a=stats]');B.wait_for_timeout(300);B.screenshot(path='/tmp/s_stats.png');ok('estatísticas sem rolagem horizontal',larg(B));toca(B,'[data-a=fecha]')
     toca(B,'[data-a=add]');toca(B,'[data-a=camera]');ok('sem leitor, pede ISBN','ISBN' in B.inner_text('.fc-corpo'));toca(B,'[data-a=manual]');B.fill('#et','Livro teste');B.fill('#ea','Alguém');toca(B,'[data-a=salvalivro]');B.wait_for_timeout(500);toca(B,'[data-a=exclui]');toca(B,'[data-a=nao]');toca(B,'[data-a=exclui]');toca(B,'[data-a=sim]');B.wait_for_timeout(400);ok('adicionar e excluir com confirmação',B.locator('.livro').count()==24)
-    toca(B,'[data-v=l01][data-a=abre]');B.locator('.hist').scroll_into_view_if_needed();ok('histórico com quem e o quê','Bruno' in B.inner_text('.hist'));toca(B,'[data-a=fecha]')
+    toca(B,'[data-v=l01][data-a=abre]');ok('histórico com quem e o quê','Bruno' in B.inner_text('.hist'));toca(B,'[data-a=fecha]')
     # estranho
     cx,X=cel('X');toca(X,'[data-a=eu][data-v=fran]');toca(X,'.faixa [data-a=conta]');X.fill('#cod','TESTE-1234');toca(X,'[data-a=codigo]');X.wait_for_selector('.fc-corpo .erro');ok('terceira conta não entra','outra conta' in X.inner_text('.fc-corpo .erro'))
     # tela branca
     c=b.new_context(viewport={'width':390,'height':844});g=c.new_page();g.route('**/app.js',lambda r:r.abort());g.goto(U);g.wait_for_selector('#rec');ok('falha ao carregar mostra Recarregar','não conseguiu abrir' in g.inner_text('body'));g.screenshot(path='/tmp/s_erro.png')
-    c=b.new_context(viewport={'width':320,'height':640});g=c.new_page();g.goto(U);g.click('[data-v=fran]');ok('320 px sem rolagem horizontal',g.evaluate('document.documentElement.scrollWidth')<=320);g.screenshot(path='/tmp/s_320.png')
+    c=b.new_context(viewport={'width':320,'height':640});g=c.new_page();g.goto(U);g.click('[data-v=fran]');g.wait_for_timeout(500);ok('320 px sem rolagem horizontal',g.evaluate('document.documentElement.scrollWidth')<=320);g.screenshot(path='/tmp/s_320.png')
     ok('nenhum erro de código',not er);print(er)
     # PWA com o pacote real
 finally: srv.terminate()
