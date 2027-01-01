@@ -48,7 +48,7 @@ function doCatalogo(p) {
   const um = (p, k) => String((p[k] || [])[0] || '').trim();
     const it = (p.items || [])[0] || {}, of = (((it.sellers || [])[0] || {}).commertialOffer) || {}, img = (it.images || [])[0];
     const t = String(p.productName || '').replace(/^(.*?),\s*(OS|AS|O|A)(?=$|\s*[-–:(])/i, '$2 $1');
-    const autor = um(p, 'Autor').split(';').map(a => a.split(',').reverse().map(x => x.trim()).join(' ')).join(' e ');
+    const autor = um(p, 'Autor').split(/[;|]/).map(a => a.trim()).filter(Boolean).map(a => a.split(',').reverse().map(x => x.trim()).join(' ')).join(' e ');
     return { titulo: bonito(t), autor: bonito(autor), paginas: parseInt(um(p, 'Número de páginas'), 10) || null, isbn: isbn13(um(p, 'ISBN')) || isbn13(it.ean), capa: img ? img.imageUrl.replace(/^http:/, 'https:').replace(/\?.*$/, '') : null, idioma: um(p, 'Idioma'), preco: of.IsAvailable !== false && of.Price > 3 ? of.Price : null, link: p.link };
 }
 const bonito = t => t === t.toUpperCase() ? t.toLowerCase().replace(/(^|[\s(\-.])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/ (De|Da|Do|Das|Dos|E|A|O|Em|Ao|À|Para|Com|Que)(?= )/g, m => m.toLowerCase()) : t;
@@ -124,7 +124,7 @@ export async function pesquisa(q) {
   const exata = t => mf('/' + encodeURIComponent(t.replace(/[?/]/g, ' ').trim()) + '?_from=0&_to=23');
   const ordena = (l, t) => l.filter(unico).map(x => ({ x, n: parecenca(t, x) })).filter(y => y.n >= 0.5).sort((a, b) => b.n - a.n).slice(0, 8).map(y => Object.assign(y.x, { fontePaginas: FMF }));
   const m = await exata(q);
-  if (m && m.length) return m.filter(unico).slice(0, 8).map(x => Object.assign(x, { fontePaginas: FMF }));
+  if (m && m.length) return m.filter(unico).sort((a, b) => parecenca(q, b) - parecenca(q, a)).slice(0, 8).map(x => Object.assign(x, { fontePaginas: FMF }));
   // Nada com essa grafia: descobre as palavras certas no próprio catálogo e pesquisa de novo.
   let certo = q;
   if (m) {

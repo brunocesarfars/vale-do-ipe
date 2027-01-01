@@ -30,7 +30,7 @@ tenta('entrar',lambda:toca('[data-a=google]'));time.sleep(10);foto('3-google');t
 tenta('mensagem',lambda:js("(document.querySelector('.fc-corpo .erro')||{}).textContent||'sem erro'"))
 sh('input keyevent 4');time.sleep(3);tenta('voltar fecha a folha e fica no app',lambda:str(js("!!document.querySelector('.fc-corpo')"))+' '+sh('dumpsys window | grep mCurrentFocus'));foto('5-lista')
 tenta('livros',lambda:js("document.querySelectorAll('.livro').length"))
-for q in ['Confiçoes de Santo Augostinho','confisoes agostinho','Cristianismo puro e simplis','o pelegrino','teolojia sistematica grudem','Conhecendo a Deus packer','Manso e humilde','crime e castigo dostoievisk','xqzw vbnk']:
+for q in ['Confiçoes de Santo Augostinho','confisoes agostinho','Cristianismo puro e simplis','o pelegrino','teolojia sistematica grudem','Conhecendo a Deus packer','Manso e humilde','Dom Casmurro','Timothy Keller','crime e castigo dostoievisk','xqzw vbnk']:
     tenta('abre adicionar',lambda:toca('[data-a=add]'));time.sleep(1)
     tenta('PESQUISA '+q,lambda:js("(async()=>{const e=document.querySelector('#aq');e.value="+json.dumps(q)+";e.dispatchEvent(new Event('input',{bubbles:true}));const t=Date.now();document.querySelector('[data-a=pesq]').click();await new Promise(r=>setTimeout(r,300));while(/Pesquisando/.test(document.querySelector('[data-a=pesq]').textContent)&&Date.now()-t<40000)await new Promise(r=>setTimeout(r,300));return Math.round((Date.now()-t)/100)/10+'s '+((document.querySelector('.fc-corpo .det[role=status]')||{}).textContent||'')+' || '+[...document.querySelectorAll('.res button')].slice(0,5).map(b=>b.innerText.replace(/\\s+/g,' ')).join(' || ')})()",50000));time.sleep(2)
     if q.startswith(('Conf','xq')): foto('pesquisa-'+q[:4])
