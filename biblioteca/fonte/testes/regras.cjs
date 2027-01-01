@@ -17,4 +17,5 @@ d=mk({status:'lido'});e('resenha livre',rd(d,F,'resenhas/bruno/l01'),true);['n1'
 d=mk({status:'lido'},{pessoal:{bruno:{l01:{status:'lendo'}},fran:{l01:{status:'lido'}}}});e('resenha de quem não terminou',rd(d,F,'resenhas/bruno/l01'),false);
 d=mk(null);e('sem progresso',rd(d,F,'notas/bruno/l01/n1'),false);
 d=mk(null,{pref:{bruno:{arq:{l01:{nome:'x'}},arqDados:{l01:{1:{0:'aaa'}}}}}});for(const c of['pref/bruno/arq','pref/bruno/arqDados/l01/1/0']){e('arquivo: dono lê '+c,rd(d,B,c),true);e('arquivo: a outra pessoa não lê '+c,rd(d,F,c),false);e('arquivo: estranho não lê '+c,rd(d,X,c),false);e('arquivo: a outra pessoa não grava '+c,wr(d,F,c,'z'),false);}
+d=mk(null,{dias:{bruno:{envio:{l01:{nome:'x'}},envioDados:{l01:{1:{0:'aaa'}}}}}});for(const c of['dias/bruno/envio','dias/bruno/envioDados/l01/1/0']){e('envio: a outra pessoa lê '+c,rd(d,F,c),true);e('envio: a outra não grava '+c,wr(d,F,c,'z'),false);e('envio: estranho não lê '+c,rd(d,X,c),false);e('envio: sem login não lê '+c,rd(d,null,c),false);}
 console.log('regras:',ok,'certas,',mau,'erradas');process.exit(mau?1:0);

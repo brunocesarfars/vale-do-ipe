@@ -1,7 +1,7 @@
 // Dados no aparelho + Firebase. Tudo grava primeiro no aparelho; a fila sobe quando houver internet.
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithCredential, onAuthStateChanged, signOut } from 'firebase/auth';
-import { getDatabase, ref, onValue, update, set, query, limitToLast, orderByKey, connectDatabaseEmulator, goOffline, goOnline, forceWebSockets } from 'firebase/database';
+import { getDatabase, ref, onValue, update, set, query, limitToLast, orderByKey, startAt, endAt, connectDatabaseEmulator, goOffline, goOnline, forceWebSockets } from 'firebase/database';
 import { semente, outro, CAPAS_RUINS } from './dados.js';
 import { nativo, pedeNativo } from './nativo.js';
 
@@ -54,7 +54,7 @@ export function escolheEu(p) { N.eu = p; guarda('eu', p); mudou(); }
 
 /* ---------- Firebase ---------- */
 let db = null, auth = null, escutas = {}, conectado = false, subindo = false, uid = null;
-N.locais = lê('locais', null);
+N.locais = lê('locais', null); N.caixa = {};
 const R = c => ref(db, RAIZ + '/' + c);
 const get = r => new Promise((ok, no) => onValue(r, ok, no, { onlyOnce: true }));
 export function ligaNuvem() {
@@ -123,7 +123,7 @@ function vira(p) {
   N.estado = conectado ? 'ligado' : 'offline';
   escuta(); mudou(); sobe();
 }
-function desliga() { Object.keys(escutas).forEach(k => escutas[k]()); escutas = {}; N.arqPronto = false; }
+function desliga() { Object.keys(escutas).forEach(k => escutas[k]()); escutas = {}; N.arqPronto = N.enviaPronto = false; N.caixa = {}; }
 export const leva = (c, v) => prazo(set(R(c), v), 90000);
 export const traz = c => prazo(get(R(c)), 90000).then(s => s.val());
 function ouve(c, f, q) {
@@ -158,9 +158,15 @@ function escuta() {
     }
     monta(); salva(); mudou();
   });
-  [['pessoal/' + eu], ['pessoal/' + ela], ['resenhas/' + eu], ['notas/' + eu], ['notasIdx/' + eu], ['notasIdx/' + ela], ['dias/' + eu], ['dias/' + ela], ['pref/' + eu + '/lembrete']].forEach(x => ouve(x[0], chegou(x[0])));
+  [['pessoal/' + eu], ['pessoal/' + ela], ['resenhas/' + eu], ['notas/' + eu], ['notasIdx/' + eu], ['notasIdx/' + ela], ['pref/' + eu + '/lembrete']].forEach(x => ouve(x[0], chegou(x[0])));
   // pref/<eu>/arqDados guarda os arquivos e é pesado: só a lista deles é acompanhada.
   ouve('pref/' + eu + '/arq', v => { chegou('pref/' + eu + '/arq')(v); N.arqPronto = true; });
+  // dias/<pessoa> guarda os dias de leitura (chaves de data) e a caixa de envio de arquivos, que é pesada e fica fora desta consulta.
+  [eu, ela].forEach(p => {
+    ouve('dias/' + p, chegou('dias/' + p), query(R('dias/' + p), orderByKey(), startAt('0'), endAt('9\uf8ff')));
+    ['envio', 'recebi'].forEach(k => ouve('dias/' + p + '/' + k, v => { N.caixa[p + k] = v || {}; clearTimeout(tRe); tRe = setTimeout(mudou, 30); }));
+  });
+  ouve('pref/' + eu + '/envia', v => { chegou('pref/' + eu + '/envia')(v); N.enviaPronto = true; });
   ouve('historico', chegou('historico'), query(R('historico'), orderByKey(), limitToLast(400)));
   libera();
 }
