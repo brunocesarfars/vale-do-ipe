@@ -96,7 +96,8 @@ public class Tela extends Activity {
         catch (Exception e) { return new WebResourceResponse("text/plain", "utf-8", 404, "Sumiu", h, new java.io.ByteArrayInputStream(new byte[0])); }
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
-        if (!r.isForMainFrame() && !r.hasGesture()) return false;
+        // As páginas do ebook são endereços blob criados pela própria Biblioteca, dentro de um quadro sem scripts.
+        if (!r.isForMainFrame() && (!r.hasGesture() || "blob".equals(r.getUrl().getScheme()))) return false;
         Uri u = r.getUrl();
         if (u.toString().startsWith(BASE)) return false;
         if ("https".equals(u.getScheme())) try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
