@@ -4,7 +4,7 @@ let lib = null;
 const carrega = () => lib || (lib = import(new URL('leitor/pdf.js', document.baseURI).href).then(m => { m.GlobalWorkerOptions.workerSrc = new URL('leitor/pdf.worker.js', document.baseURI).href; return m; }, e => { lib = null; throw new Error('O leitor de PDF precisa de internet só na primeira vez.'); }));
 export async function abrePdf(file, senha) {
   const L = await carrega();
-  try { return { L, doc: await L.getDocument({ data: await file.arrayBuffer(), password: senha, isEvalSupported: false, enableXfa: false, standardFontDataUrl: new URL('leitor/fontes/', document.baseURI).href }).promise }; }
+  try { return { L, doc: await L.getDocument({ data: await file.arrayBuffer(), password: senha, isEvalSupported: false, enableXfa: false, useSystemFonts: false, standardFontDataUrl: new URL('leitor/fontes/', document.baseURI).href }).promise }; }
   catch (e) { const x = new Error(e.name === 'PasswordException' ? (senha ? 'Senha errada.' : 'Este PDF tem senha.') : 'Este PDF está danificado ou protegido e não abre.'); x.senha = e.name === 'PasswordException'; throw x; }
 }
 export async function sumarioPdf(doc) {
