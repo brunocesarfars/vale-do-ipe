@@ -2,7 +2,12 @@
 import { NOMES } from './dados.js';
 import { NOMEMES, horas } from './leitura.js';
 const TI = 'Literata, Georgia, serif', TX = 'Figtree, system-ui, sans-serif';
-const V = { creme: '#F9F6EF', tinta: '#26241F', suave: '#6B665B', verde: '#1F4A38', ouro: '#B8934A', fio: '#E4DDCD' };
+import { IC } from './icones.js';
+export const TEMAS = { papel: ['Papel', { creme: '#F9F6EF', tinta: '#26241F', suave: '#6B665B', verde: '#1F4A38', ouro: '#B8934A', fio: '#E4DDCD' }], noite: ['Noite', { creme: '#12291F', tinta: '#F6EFDF', suave: '#B5C6BB', verde: '#E0C07E', ouro: '#D3AE66', fio: '#2A4A3A' }], vinho: ['Vinho', { creme: '#5A1F2B', tinta: '#FBEFE6', suave: '#E2BFB8', verde: '#F2C98F', ouro: '#E0A96A', fio: '#7A3A46' }], ceu: ['Céu', { creme: '#DCE8F0', tinta: '#1E2B38', suave: '#526475', verde: '#234E73', ouro: '#4C7FA8', fio: '#BFD1DE' }] };
+export const FIGURAS = { coracao: ['Coração', '#D9534F'], estrelinha: ['Estrela', '#E5B93C'], flor: ['Flor', '#D67BA0'], cafe: ['Café', '#8A5A3B'], cruz: ['Cruz', '#3F6F8F'], fogo: ['Fogo', '#E07B39'], trofeu: ['Troféu', '#B8934A'], citacao: ['Aspas', '#4F8A6B'] };
+const figura = k => new Promise(ok => { const i = new Image(), g = IC[k]; i.onload = () => ok(i); i.onerror = () => ok(null); i.src = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="260" height="260" viewBox="-3 -3 30 30" stroke-linecap="round" stroke-linejoin="round"><g fill="#fff" stroke="#fff" stroke-width="6">${g}</g><g fill="${FIGURAS[k][1]}33" stroke="${FIGURAS[k][1]}" stroke-width="2">${g}</g></svg>`); });
+const local = u => new Promise(ok => { if (!u) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = u; });
+let V = { creme: '#F9F6EF', tinta: '#26241F', suave: '#6B665B', verde: '#1F4A38', ouro: '#B8934A', fio: '#E4DDCD' };
 /* A capa só entra na imagem se o endereço dela permitir; por isso passa por um leitor de imagens. Sem ele, a capa é desenhada com o título. */
 const carrega = url => new Promise(ok => {
   if (!/^https:/.test(url || '')) return ok(null);
@@ -23,10 +28,11 @@ function desenhaCapa(c, img, liv, x, y, w, a) {
   c.fillStyle = V.verde; c.fillRect(x, y, w * .07, a); c.fillStyle = '#F5ECD8'; c.textAlign = 'left'; const f = Math.round(w * .115); c.font = `550 ${f}px ${TI}`;
   linhas(c, liv.titulo, w * .76, 6).forEach((l, i) => c.fillText(l, x + w * .15, y + w * .2 + i * f * 1.25));
 }
-export async function desenha({ mes, r, livros, quem, citacao, post }) {
+export async function desenha({ mes, r, livros, quem, citacao, post, tema, figuras, retrato }) {
+  V = (TEMAS[tema] || TEMAS.papel)[1]; if (retrato) citacao = null;
   const W = 1080, H = post ? 1350 : 1920, cv = document.createElement('canvas'), c = cv.getContext('2d'); cv.width = W; cv.height = H;
   try { await Promise.all([`600 40px Literata`, `italic 400 40px Literata`, `600 40px Figtree`].map(f => document.fonts.load(f, 'ção'))); } catch (e) {}
-  const base = r.lidos.length ? r.lidos : r.lendo, max = post ? 3 : citacao ? 3 : 6, mostra = base.slice(0, base.length > 3 && max === 6 ? 6 : 3);
+  const base = r.lidos.length ? r.lidos : r.lendo, max = post ? 3 : citacao || retrato ? 3 : 6, mostra = base.slice(0, base.length > 3 && max === 6 ? 6 : 3);
   const imgs = await Promise.all(mostra.map(x => carrega(livros[x.id].capa)));
   c.fillStyle = V.creme; c.fillRect(0, 0, W, H); c.textBaseline = 'alphabetic';
   const M = 90, [ano, me] = mes.split('-'); let y = post ? 120 : 300;
@@ -55,6 +61,11 @@ export async function desenha({ mes, r, livros, quem, citacao, post }) {
     c.fillStyle = V.tinta; ls.forEach((l, i) => c.fillText(l, M, y + f + i * f * 1.4)); y += f + ls.length * f * 1.4;
     c.fillStyle = V.suave; c.font = `500 30px ${TX}`; const lv = livros[citacao.id]; c.fillText(linhas(c, lv.titulo + ', ' + lv.autor, W - 2 * M, 1)[0], M, y + 8);
   }
-  c.fillStyle = V.ouro; c.font = `600 30px ${TI}`; c.fillText('Livros para ler juntos', M, pe);
+  const ft = await local(retrato); if (ft) {
+    y += post ? 50 : 74; const alt = pe - 62 - y, e = Math.min((W - 2 * M) / ft.naturalWidth, alt / ft.naturalHeight); if (alt > 120) { const fw = ft.naturalWidth * e, fa = ft.naturalHeight * e, px = (W - fw) / 2; c.save(); c.beginPath(); if (c.roundRect) c.roundRect(px, y, fw, fa, 26); else c.rect(px, y, fw, fa); c.clip(); c.drawImage(ft, px, y, fw, fa); c.restore(); }
+  }
+  const fg = (await Promise.all((figuras || []).slice(0, 4).map(figura))).filter(Boolean), q = post ? 104 : 148;
+  fg.forEach((i, n) => { const px = post ? W - 60 - q * (2 - n % 2) - (n % 2 ? 0 : 6) : W - 78 - (fg.length - n) * (q + 8), py = post ? 54 + (n >> 1) * (q + 2) : 66 + (n % 2) * 26; c.save(); c.translate(px + q / 2, py + q / 2); c.rotate([-.17, .13, .2, -.1][n]); c.shadowColor = '#0004'; c.shadowBlur = 14; c.shadowOffsetY = 5; c.drawImage(i, -q / 2, -q / 2, q, q); c.restore(); });
+  c.textAlign = 'left'; c.fillStyle = V.ouro; c.font = `600 30px ${TI}`; c.fillText('Livros para ler juntos', M, pe);
   return cv;
 }

@@ -124,6 +124,8 @@ function vira(p) {
   escuta(); mudou(); sobe();
 }
 function desliga() { Object.keys(escutas).forEach(k => escutas[k]()); escutas = {}; N.arqPronto = N.enviaPronto = false; N.caixa = {}; }
+/** O que o vigia de recados do Android precisa para perguntar ao banco com o aplicativo fechado. */
+export const credencial = () => auth && auth.currentUser ? { chave: CFG.apiKey, db: CFG.databaseURL, renova: auth.currentUser.refreshToken } : null;
 export const leva = (c, v) => prazo(set(R(c), v), 90000);
 export const traz = c => prazo(get(R(c)), 90000).then(s => s.val());
 function ouve(c, f, q) {
@@ -158,7 +160,7 @@ function escuta() {
     }
     monta(); salva(); mudou();
   });
-  [['pessoal/' + eu], ['pessoal/' + ela], ['resenhas/' + eu], ['notas/' + eu], ['notasIdx/' + eu], ['notasIdx/' + ela], ['pref/' + eu + '/lembrete']].forEach(x => ouve(x[0], chegou(x[0])));
+  [['pessoal/' + eu], ['pessoal/' + ela], ['resenhas/' + eu], ['notas/' + eu], ['notasIdx/' + eu], ['notasIdx/' + ela], ['pref/' + eu + '/lembrete'], ['pref/' + eu + '/capsula']].forEach(x => ouve(x[0], chegou(x[0])));
   // pref/<eu>/arqDados guarda os arquivos e é pesado: só a lista deles é acompanhada.
   ouve('pref/' + eu + '/arq', v => { chegou('pref/' + eu + '/arq')(v); N.arqPronto = true; });
   // dias/<pessoa> guarda os dias de leitura (chaves de data) e a caixa de envio de arquivos, que é pesada e fica fora desta consulta.
