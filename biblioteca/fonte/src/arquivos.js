@@ -16,7 +16,7 @@ export async function guardaArquivo(id, arquivo, info) {
   const x = Object.assign({ nome: arquivo.name, tam: arquivo.size, em: Date.now() }, info), dados = new Blob([await arquivo.arrayBuffer()], { type: arquivo.type });
   await faz('readwrite', (i, d) => { d.put(dados, id); i.put(x, id); }); ARQ[id] = x;
 }
-export async function leArquivo(id) { const b = await faz('readonly', (i, d) => d.get(id)); if (!b) throw new Error('sumiu'); return new File([b], ARQ[id].nome, { type: b.type }); }
+export async function leArquivo(id) { const b = await faz('readonly', (i, d) => d.get(id)); if (!b) throw new Error('sumiu'); return new File([await b.arrayBuffer()], ARQ[id].nome, { type: b.type }); }
 export async function apagaArquivo(id) { await faz('readwrite', (i, d) => { d.delete(id); i.delete(id); }); delete ARQ[id]; }
 export const tamanho = n => n > 1048576 ? (n / 1048576).toFixed(1).replace('.', ',') + ' MB' : Math.max(1, Math.round(n / 1024)) + ' KB';
 let carga = null;

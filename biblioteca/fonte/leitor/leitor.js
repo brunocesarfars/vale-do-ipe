@@ -62,7 +62,7 @@ async function abre(el, f, livro, lugar, api) {
     v.addEventListener('link', () => mostra(true)); v.addEventListener('external-link', e => { e.preventDefault(); const u = e.detail.href; if (/^https?:/i.test(u)) api.fora(u); });
     v.addEventListener('create-overlay', e => marcas(e.detail.index)); v.addEventListener('draw-annotation', e => { const { draw, annotation: a, range } = e.detail; const q = s => s.toLowerCase().replace(/[^a-z0-9à-ÿ]/g, '').slice(0, 24); if (q(String(range)) === q(a.texto)) draw(Overlayer.highlight, { color: a.eu ? '#7FC4A4' : '#E5BE6A' }); });
     v.addEventListener('show-annotation', e => { const c = api.citacoes().find(x => x.cfi === e.detail.value); if (c) api.toast(c.eu ? 'Você guardou este trecho.' : c.quem + ' guardou este trecho.'); });
-    await v.open(bk); aplica(); let ok = false; if (alvo) { try { if (alvo.href) { await v.goTo(alvo.href); ok = true; } else if (alvo.cfi && v.resolveNavigation(alvo.cfi)) { await v.goTo(alvo.cfi); ok = !!v.lastLocation; } } catch (x) {} if (!ok && alvo.f > 0) { await v.goToFraction(alvo.f); ok = true; } } if (!ok) await v.init({ showTextStart: false });
+    const pr = el.dataset.passo === 'pronto'; await v.open(bk); if (!pr) el.dataset.passo = 'montado'; aplica(); if (!pr) el.dataset.passo = 'estilo'; let ok = false; if (alvo) { try { if (alvo.href) { await v.goTo(alvo.href); ok = true; } else if (alvo.cfi && v.resolveNavigation(alvo.cfi)) { await v.goTo(alvo.cfi); ok = !!v.lastLocation; } } catch (x) {} if (!ok && alvo.f > 0) { await v.goToFraction(alvo.f); ok = true; } } if (!ok) await v.init({ showTextStart: false });
   }
   const marcas = ix => { if (!view || texto) return; for (const c of api.citacoes()) if (c.cfi) try { const r = view.resolveNavigation(c.cfi); if (r && r.index === ix) Promise.resolve(view.addAnnotation({ value: c.cfi, texto: c.texto, eu: c.eu })).catch(() => {}); } catch (e) {} };
   const toque = x => { if (painel) return fechaPainel(); if (P.modo === 'paginated') { if (x < .27) { fecBarras(); return view.goLeft(); } if (x > .73) { fecBarras(); return view.goRight(); } } mostra(!bar); };
@@ -107,15 +107,15 @@ async function abre(el, f, livro, lugar, api) {
     vant() { pula(-1); }, vprox() { pula(1); }, vpara: paraVoz, vpausa() { const o = ouve; o.pausa = !o.pausa; o.v++; if (o.pausa) api.cala(); botVoz(); if (!o.pausa) falaUm(); }, vel() { const l = [.8, 1, 1.2, 1.4, 1.7, 2]; P.vel = l[(l.indexOf(P.vel) + 1) % l.length]; api.gravaPrefs(P); botVoz(); if (ouve && !ouve.pausa) { ouve.v++; api.cala(); falaUm(); } },
     copia() { if (!sel) return; api.copia(sel.texto); sel.doc.getSelection().removeAllRanges(); fecSel(); }, cita() { if (!sel) return; const s = sel; api.cita(s.texto, s.cfi, posicao()); s.doc.getSelection().removeAllRanges(); fecSel(); if (s.cfi && view) marcas(onde.sec); }
   };
-  const clique = e => { if (e.target === $('.lt-painel')) return fechaPainel(); const b = e.target.closest('[data-l]'); if (b && L[b.dataset.l]) { e.stopPropagation(); Promise.resolve(L[b.dataset.l](b)).catch(x => { console.warn(x); api.toast('Não deu certo. Tente de novo.'); }); } }; el.addEventListener('click', clique);
+  const clique = e => { if (e.target === $('.lt-painel')) return fechaPainel(); const b = e.target.closest('[data-l]'); if (b && L[b.dataset.l] && (el.dataset.passo === 'pronto' || b.dataset.l === 'sair')) { e.stopPropagation(); Promise.resolve().then(() => L[b.dataset.l](b)).catch(x => { console.warn(x); api.toast('Não deu certo. Tente de novo.'); }); } }; el.addEventListener('click', clique);
   $('.lt-vai').addEventListener('input', e => { e.target.style.setProperty('--v', e.target.value / 10 + '%'); const n = pdf && pdf.doc.numPages; $('.lt-num').textContent = n ? Math.round(e.target.value / 1000 * (n - 1)) + 1 + ' de ' + n : Math.round(e.target.value / 10) + '%'; });
   $('.lt-vai').addEventListener('change', e => { const f = e.target.value / 1000, p = pdf && Math.round(f * (pdf.doc.numPages - 1)) + 1; if (visor) visor.vai(p); else if (texto) view.goTo(texto.hrefDaPagina(p)); else view.goToFraction(f); });
   const ctl = { voltar() { if (painel) { fechaPainel(); return true; } return false; }, posicao, paginas: () => pdf ? pdf.doc.numPages : null, fecha() { vivo = false; busca++; clearTimeout(tPos); document.removeEventListener('selectionchange', trocaSel); el.removeEventListener('click', clique); paraVoz(); try { if (visor) visor.fecha(); if (view) { view.close(); if (view.book && view.book.destroy) view.book.destroy(); } if (pdf) pdf.doc.destroy(); } catch (e) {} el.innerHTML = ''; } };
-  cores();
+  cores(); el.dataset.passo = 'inicio';
   try {
     const tipo = livro.tipo; if (tipo === 'pdf') { pdf = await abrePdf(f).catch(e => { e.claro = true; throw e; }); sumario = await sumarioPdf(pdf.doc); $('.lt-modo').hidden = false; const p = Math.min(pdf.doc.numPages, (lugar && lugar.p) || 1); if (!(lugar && lugar.texto && await corrido(p))) await original(p); }
-    else await abreView(await abreLivro(f, tipo), lugar);
+    else { const bk = await abreLivro(f, tipo); el.dataset.passo = 'lido'; await abreView(bk, lugar); }
   } catch (e) { ctl.fecha(); throw e.claro ? e : (console.warn(e), erro('Não consegui abrir este arquivo.')); }
-  $('.lt-espera').hidden = true; if (!P.visto) { P.visto = 1; api.gravaPrefs(P); api.toast('Toque nos lados para virar a página e no meio para mostrar ou esconder as opções.', 7000); } ctl.texto = () => !!texto; return ctl;
+  $('.lt-espera').hidden = true; el.dataset.passo = 'pronto'; if (!P.visto) { P.visto = 1; api.gravaPrefs(P); api.toast('Toque nos lados para virar a página e no meio para mostrar ou esconder as opções.', 7000); } ctl.texto = () => !!texto; return ctl;
 }
 window.Leitor = { examina, abre };

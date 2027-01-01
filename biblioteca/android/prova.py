@@ -56,7 +56,7 @@ def acha(t):
         if m: a=list(map(int,m.groups()));sh(f'input tap {(a[0]+a[2])//2} {(a[1]+a[3])//2}');return 'tocou'
         time.sleep(2)
     return 'nao achei '+t
-NUM="document.querySelector('.lt-num')?.textContent+' | '+document.querySelector('.lt-cap')?.textContent+' | limpo='+!!document.querySelector('#leitor.limpo')"
+NUM="document.querySelector('.lt-num')?.textContent+' | '+document.querySelector('.lt-cap')?.textContent+' | limpo='+!!document.querySelector('#leitor.limpo')+' passo='+document.querySelector('#leitor').dataset.passo"
 def tap(x,y): sh(f'input tap {x} {y}');time.sleep(1.2)
 tenta('inicio',lambda:toca('.nav [data-v=inicio]'));time.sleep(1);tenta('menu',lambda:toca('[data-a=menu]'));time.sleep(.6);tenta('importa',lambda:toca('[data-v="acao:importa"]'));time.sleep(4);foto('e1-escolha')
 r=acha('quatro-amores')
