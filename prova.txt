@@ -1,0 +1,110 @@
+Performing Streamed Install
+Success
+
+eu => ok
+.nav [data-v=estante] => ok
+[data-a=abre][data-v=l05] => ok
+[data-a=st][data-v=lendo] => ok
+.fc-topo [data-a=fecha] => ok
+ARQUIVO DE AUDIO => posto
+estante => ok
+livro => ok
+ouve => ok
+TOCANDO ARQUIVO => 0:04 visible Pausar
+SESSAO state=PlaybackState {state=PLAYING(3), position=0, buffered position=0, speed=1.0, updated=84484, actions=895, custom actions=[], active item id=-1, error=null}
+      metadata: size=5, description=Cristianismo Puro e Simples, C.S. Lewis, Biblioteca
+--- TELA ACESA
+antes => 0:04 visible Pausar
+sessao pausa 0.1s  => 0:05 visible Tocar
+sessao toca 0.1s  => 0:08 visible Pausar
+sessao avanca 0.0s  => 0:41 visible Pausar
+tecla pausa 0.1s  => 0:42 visible Tocar
+tecla toca 0.1s  => 0:46 visible Pausar
+tecla play/pause 0.1s  => 0:46 visible Tocar
+tecla play/pause 0.0s  => 0:49 visible Pausar
+--- TELA APAGADA
+antes => 1:00 hidden Pausar
+sessao pausa 0.1s  => 1:00 hidden Tocar
+sessao toca 0.0s  => 1:03 hidden Pausar
+sessao avanca 0.0s  => 1:36 hidden Pausar
+tecla pausa 10.0s  => 1:50 hidden Pausar
+tecla toca 10.0s  => 2:04 hidden Pausar
+tecla play/pause 10.0s  => 2:18 hidden Pausar
+tecla play/pause 10.1s  => 2:32 hidden Pausar
+MEDIA SESSION SERVICE (dumpsys media_session)
+
+6 sessions listeners.
+Global priority session is com.android.server.telecom/HeadsetMediaButton (userId=0)
+  HeadsetMediaButton com.android.server.telecom/HeadsetMediaButton (userId=0)
+    ownerPid=519, ownerUid=1000, userId=0
+    package=com.android.server.telecom
+    launchIntent=null
+    mediaButtonReceiver=null
+    active=false
+    flags=65537
+    rating type=0
+    controllers: 0
+    state=null
+    audioAttrs=AudioAttributes: usage=USAGE_VOICE_COMMUNICATION content=CONTENT_TYPE_SPEECH flags=0x800 tags= bundle=null
+    volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+    metadata: null
+    queueTitle=null, size=0
+User Records:
+Record for full_user=0
+  Volume key long-press listener: null
+  Volume key long-press listener package: 
+  Media key listener: null
+  Media key listener package: 
+  OnMediaKeyEventDispatchedListener: added 0 listener(s)
+  OnMediaKeyEventSessionChangedListener: added 2 listener(s)
+    from com.google.android.bluetooth
+    from com.google.android.bluetooth
+  Last MediaButtonReceiver: null
+  Media button session is com.brunocesarfars.biblioteca/Biblioteca (userId=0)
+  Sessions Stack - have 8 sessions:
+    Biblioteca com.brunocesarfars.biblioteca/Biblioteca (userId=0)
+      ownerPid=2599, ownerUid=10192, userId=0
+      package=com.brunocesarfars.biblioteca
+      launchIntent=null
+      mediaButtonReceiver=null
+      active=true
+      flags=0
+      rating type=0
+      controllers: 8
+      state=PlaybackState {state=PLAYING(3), position=94236, buffered position=0, speed=1.0, updated=137626, actions=895, custom actions=[], active item id=-1, error=null}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+      metadata: size=5, description=Cristianismo Puro e Simples, C.S. Lewis, Biblioteca
+      queueTitle=null, size=0
+    BluetoothMediaBrowserService com.google.android.bluetooth/BluetoothMediaBrowserService (userId=0)
+      ownerPid=1027, ownerUid=1002, userId=0
+      package=com.google.android.bluetooth
+      launchIntent=null
+      mediaButtonReceiver=null
+      active=false
+      flags=3
+      rating type=0
+      controllers: 0
+      state=PlaybackState {state=ERROR(7), position=0, buffered position=0, speed=0.0, updated=30704, actions=0, custom actions=[], active item id=-1, error=Bluetooth audio disconnected}
+      audioAttrs=AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_UNKNOWN flags=0x800 tags= bundle=null
+      volumeType=LOCAL, controlType=ABSOLUTE, max=0, current=0, volumeControlId=null
+      metadata: null
+      queueTitle=Now Playing, size=0
+    BluetoothMediaBrowserService com.google.android.bluetooth/BluetoothMediaBrowserService (userId=0)
+ayId=-1 } to com.brunocesarfars.biblioteca/Biblioteca (userId=0)
+01-02 21:04:47.445   519  2182 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:com.android.shell targetPackage:com.brunocesarfars.biblioteca reason:action=ACTION_UP;code=KEYCODE_MEDIA_PAUSE [WIU] [FGS]
+01-02 21:04:47.445  2599  2599 I Biblioteca: botao de midia KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=129443000000, downTime=129443000000, deviceId=-1, source=0x101, displayId=-1 }
+01-02 21:04:47.460  2599  2599 I Biblioteca: botao de midia KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PAUSE, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=129443000000, downTime=129443000000, deviceId=-1, source=0x101, displayId=-1 }
+01-02 21:04:51.541   519   920 D MediaSessionService: Sending KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PLAY, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=133542000000, downTime=133542000000, deviceId=-1, source=0x101, displayId=-1 } to com.brunocesarfars.biblioteca/Biblioteca (userId=0)
+01-02 21:04:51.541   519   920 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:com.android.shell targetPackage:com.brunocesarfars.biblioteca reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_PLAY [WIU] [FGS]
+01-02 21:04:51.542   519   920 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=133542000000, downTime=133542000000, deviceId=-1, source=0x101, displayId=-1 } to com.brunocesarfars.biblioteca/Biblioteca (userId=0)
+01-02 21:04:51.543  2599  2599 I Biblioteca: botao de midia KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_PLAY, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=133542000000, downTime=133542000000, deviceId=-1, source=0x101, displayId=-1 }
+01-02 21:04:51.544   519   920 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:com.android.shell targetPackage:com.brunocesarfars.biblioteca reason:action=ACTION_UP;code=KEYCODE_MEDIA_PLAY [WIU] [FGS]
+01-02 21:04:51.548  2599  2599 I Biblioteca: botao de midia KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_PLAY, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=133542000000, downTime=133542000000, deviceId=-1, source=0x101, displayId=-1 }
+01-02 21:04:55.603   519  2163 D MediaSessionService: Sending KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_NEXT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=137604000000, downTime=137604000000, deviceId=-1, source=0x101, displayId=-1 } to com.brunocesarfars.biblioteca/Biblioteca (userId=0)
+01-02 21:04:55.604   519  2163 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:com.android.shell targetPackage:com.brunocesarfars.biblioteca reason:action=ACTION_DOWN;code=KEYCODE_MEDIA_NEXT [WIU] [FGS]
+01-02 21:04:55.604   519  2163 D MediaSessionService: Sending KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_NEXT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=137604000000, downTime=137604000000, deviceId=-1, source=0x101, displayId=-1 } to com.brunocesarfars.biblioteca/Biblioteca (userId=0)
+01-02 21:04:55.604   519  2163 I MediaSessionService: tempAllowlistTargetPkgIfPossible callingPackage:com.android.shell targetPackage:com.brunocesarfars.biblioteca reason:action=ACTION_UP;code=KEYCODE_MEDIA_NEXT [WIU] [FGS]
+01-02 21:04:55.604  2599  2599 I Biblioteca: botao de midia KeyEvent { action=ACTION_DOWN, keyCode=KEYCODE_MEDIA_NEXT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=137604000000, downTime=137604000000, deviceId=-1, source=0x101, displayId=-1 }
+01-02 21:04:55.619  2599  2599 I Biblioteca: botao de midia KeyEvent { action=ACTION_UP, keyCode=KEYCODE_MEDIA_NEXT, scanCode=0, metaState=0, flags=0x0, repeatCount=0, eventTime=137604000000, downTime=137604000000, deviceId=-1, source=0x101, displayId=-1 }
+
