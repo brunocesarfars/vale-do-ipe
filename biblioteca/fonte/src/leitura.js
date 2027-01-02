@@ -51,11 +51,19 @@ export function noPlano(pl, liv, m, p, hoje) {
 export const horas = m => { m = Math.round(m); return m < 60 ? m + ' min' : Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : ''); };
 export const nivel = v => { if (!v) return 0; const p = doDia(v).p; return p > 50 ? 4 : p > 25 ? 3 : p > 10 ? 2 : 1; };
 export const relogio = ms => { const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+/** Os dias de uma pessoa com as páginas que faltam na soma. A primeira marcação de um livro não entra no dia, para não distorcer o ritmo;
+ *  aqui, o que vai da página 1 até onde a pessoa está conta no dia em que ela começou. Livro sem data de início fica de fora. */
+export function diasCheios(S, p) {
+  const ds = Object.assign({}, (S.dias || {})[p]), ps = (S.pessoal || {})[p] || {}, liv = S.casa.livros || {}, ja = {};
+  Object.keys(ds).forEach(d => { const s = (ds[d] && ds[d].s) || {}; Object.keys(s).forEach(k => { ja[s[k].l] = (ja[s[k].l] || 0) + (s[k].p || 0); }); });
+  Object.keys(ps).forEach(id => { const m = ps[id], o = liv[id] && m.inicio ? ondeEsta(liv[id], m) : 0, f = (o || 0) - Math.max(0, ja[id] || 0); if (f > 0) { const d = ds[m.inicio]; ds[m.inicio] = { s: Object.assign({}, d && d.s, { ['i' + id]: { l: id, p: f } }) }; } });
+  return ds;
+}
 /** O que aconteceu num mês (AAAA-MM), para uma ou duas pessoas. */
 export function doMes(S, mes, quem) {
   const ini = mes + '-01', fim = mes + '-31', liv = S.casa.livros, r = { dias: 0, p: 0, min: 0, lidos: [], lendo: [], citacoes: [] }, ds = {}, t = {}, l = {};
   quem.forEach(p => {
-    const dd = (S.dias || {})[p] || {}, x = periodo(dd, ini, fim); r.p += x.p; r.min += x.min;
+    const dd = diasCheios(S, p), x = periodo(dd, ini, fim); r.p += x.p; r.min += x.min;
     Object.keys(dd).forEach(d => { if (d < ini || d > fim) return; ds[d] = 1; const s = (dd[d] && dd[d].s) || {}; Object.keys(s).forEach(k => { if (liv[s[k].l]) (l[s[k].l] = l[s[k].l] || {})[p] = 1; }); });
     const ps = (S.pessoal || {})[p] || {};
     Object.keys(ps).forEach(id => { if (!liv[id]) return; const m = ps[id]; if (m.status === 'lido' && (m.fim || '').slice(0, 7) === mes) (t[id] = t[id] || {})[p] = 1; else if (m.status === 'lendo' && (m.inicio || '').slice(0, 7) === mes) (l[id] = l[id] || {})[p] = 1; });

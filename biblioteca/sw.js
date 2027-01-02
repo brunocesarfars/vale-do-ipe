@@ -1,5 +1,5 @@
 // Rede primeiro (até 4 s), cópia guardada depois. Nunca recarrega a página sozinho.
-const C='biblioteca-app-0728e717e2',I='biblioteca-capas-1',LE='biblioteca-leitor-9c906937bc',OC='biblioteca-pecas-1',A=['./','estilo.css','app.js','manifest.webmanifest','icone-192.png','fontes/literata.woff2','fontes/figtree.woff2'];
+const C='biblioteca-app-3486e022f8',I='biblioteca-capas-1',LE='biblioteca-leitor-9c906937bc',OC='biblioteca-pecas-1',A=['./','estilo.css','app.js','manifest.webmanifest','icone-192.png','fontes/literata.woff2','fontes/figtree.woff2'];
 self.addEventListener('install',e=>{self.skipWaiting();e.waitUntil((async()=>{
   const c=await caches.open(C);await Promise.all(A.map(async u=>{const r=await fetch(new Request(u,{cache:'reload'}));if(!r.ok)throw 0;await c.put(u,r);}));
   // Quem já usa o leitor recebe a versão nova dele junto, para continuar abrindo sem internet.

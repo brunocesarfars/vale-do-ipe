@@ -1,6 +1,6 @@
 // Conquistas, perguntas para conversar, cores do marca-texto e dicionário. Sem tela.
 import { dia, deDia } from './dados.js';
-import { periodo } from './leitura.js';
+import { diasCheios, periodo } from './leitura.js';
 export const CORES = { promessa: ['Promessa', '#E5BE6A'], duvida: ['Dúvida', '#8FB9E0'], pregar: ['Para pregar', '#85C7A2'] };
 /* ---------- conquistas ---------- */
 export function maiorSequencia(dias) { let m = 0, n = 0, ant = null; Object.keys(dias || {}).filter(d => /^\d{4}-/.test(d)).sort().forEach(d => { n = ant && Math.round((deDia(d) - deDia(ant)) / 864e5) === 1 ? n + 1 : 1; ant = d; if (n > m) m = n; }); return m; }
@@ -13,7 +13,7 @@ const SELOS = [
 ];
 /** `cit` e `msg` contam só o que é da própria pessoa; do outro, vale o índice, sem o texto. */
 export function conquistas(S, p) {
-  const o = p === 'bruno' ? 'fran' : 'bruno', lido = q => Object.keys((S.pessoal || {})[q] || {}).filter(i => S.casa.livros[i] && S.pessoal[q][i].status === 'lido'), a = lido(p), b = lido(o), d = periodo((S.dias || {})[p], '2000-01-01', '2999-12-31'), ix = (S.notasIdx || {})[p] || {}; let msg = 0, cit = 0;
+  const o = p === 'bruno' ? 'fran' : 'bruno', lido = q => Object.keys((S.pessoal || {})[q] || {}).filter(i => S.casa.livros[i] && S.pessoal[q][i].status === 'lido'), a = lido(p), b = lido(o), d = periodo(diasCheios(S, p), '2000-01-01', '2999-12-31'), ix = (S.notasIdx || {})[p] || {}; let msg = 0, cit = 0;
   Object.keys(ix).forEach(l => Object.keys(ix[l] || {}).forEach(k => { msg++; const n = (((S.notas || {})[p] || {})[l] || {})[k]; if (ix[l][k].c || n && n.tipo === 'citacao') cit++; }));
   const x = { lidos: a.length, juntos: a.filter(i => b.indexOf(i) >= 0).length, seq: maiorSequencia((S.dias || {})[p]), dias: d.dias, p: d.p, min: d.min, cit, msg };
   return SELOS.map(s => { const v = Math.min(s[4], Math.floor(s[5](x))); return { id: s[0], ic: s[1], nome: s[2], como: s[3], alvo: s[4], v, tem: v >= s[4] }; });
