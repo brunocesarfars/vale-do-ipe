@@ -1,6 +1,7 @@
 name: APK da Biblioteca
 on:
   workflow_dispatch:
+    inputs: { roteiro: { type: choice, options: [prova.py, prova_youtube.py], default: prova.py } }
   push:
     branches: [main]
     paths: ['biblioteca/android/**', '.github/workflows/biblioteca-apk.yml']
@@ -34,7 +35,7 @@ jobs:
           disable-animations: true
           working-directory: biblioteca/android
           emulator-options: -no-window -gpu swangle_indirect -no-snapshot -noaudio -no-boot-anim
-          script: timeout -k 5 1020 python3 prova.py || true
+          script: timeout -k 5 1020 python3 ${{ inputs.roteiro || 'prova.py' }} || true
       - name: Entrega
         if: always()
         run: |
