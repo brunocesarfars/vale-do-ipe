@@ -89,15 +89,22 @@ function ligacao() {
 const DE = { bruno: 'do Bruno', fran: 'da Fran' };
 const pag = n => n + (n === 1 ? ' página' : ' páginas');
 const plano = () => { const p = N.S.casa.plano; return p && p.livro && liv(p.livro) && p.ini && p.fim ? p : null; };
+/* Começou: marcou situação, página ou porcentagem, ou tem leitura registrada deste livro. */
+const comecou = (p, id) => { const m = pes(p, id), d = N.S.dias[p] || {}; return !!(m.status && m.status !== 'nao' || m.pagina > 0 || m.pct > 0 || m.capitulo || Object.keys(d).some(k => { const x = d[k] && d[k].s; return x && Object.keys(x).some(y => x[y] && x[y].l === id); })); };
+const lendoOutro = (p, id) => Object.keys(livros()).filter(i => i !== id && pes(p, i).status === 'lendo').sort((a, b) => String(pes(p, b).inicio || '').localeCompare(String(pes(p, a).inicio || '')))[0];
 function linhaPlano(p) {
-  const pl = plano(), l = liv(pl.livro), x = noPlano(pl, l, pes(p, pl.livro), p);
-  const t = { terminou: 'terminou o livro', sem: l.paginas ? 'falta marcar a página' : 'falta o total de páginas do livro', antes: `vão ser ${x.porDia} por dia`, passou: `faltam ${pag(x.falta)}`, emdia: x.dif > 0 ? `em dia, com ${pag(x.dif)} de folga` : 'em dia', falta: `hoje, até a página ${x.alvo}: ${x.dif === -1 ? 'falta 1' : 'faltam ' + -x.dif}` }[x.tipo];
-  const n = porcento(l, pes(p, pl.livro)) || 0, al = x.alvo ? Math.min(100, x.alvo / l.paginas * 100) : 0;
-  return `<div class="linha ${p}"><span class="quem">${NOMES[p]}</span><span class="txt ${x.tipo === 'emdia' || x.tipo === 'terminou' ? 'bom' : ''}">${t}</span><span class="bar" role="img" aria-label="${NOMES[p]}: ${n}%">${al && al < 100 ? `<em style="left:${al}%"></em>` : ''}<i style="width:${n}%"></i></span></div>`;
+  const pl = plano(), l = liv(pl.livro), m = pes(p, pl.livro);
+  if (!comecou(p, pl.livro)) { const o = lendoOutro(p, pl.livro); return `<div class="linha ${p}"><span class="quem">${NOMES[p]}</span><span class="txt">ainda não começou</span>${o ? `<small class="lo">Lendo agora: ${h(liv(o).titulo)}</small>` : ''}</div>`; }
+  const x = noPlano(pl, l, m, p), n = porcento(l, m) || 0, al = x.alvo ? Math.min(100, x.alvo / l.paginas * 100) : 0;
+  const onde = x.tipo === 'terminou' ? 'terminou o livro' : x.tipo === 'sem' ? (l.paginas ? 'falta marcar a página' : 'falta o total de páginas do livro') : x.pag ? 'está na página ' + x.pag : 'página ainda não marcada';
+  const meta = { antes: `Vão ser ${x.porDia} por dia`, passou: `Faltam ${pag(x.falta)}`, emdia: x.dif > 0 ? `Em dia, com ${pag(x.dif)} de folga` : 'Em dia', falta: `Meta de hoje: chegar à página ${x.alvo}` }[x.tipo];
+  return `<div class="linha ${p}"><span class="quem">${NOMES[p]}</span><span class="txt ${x.tipo === 'terminou' ? 'bom' : ''}">${onde}</span><span class="bar" role="img" aria-label="${NOMES[p]}: ${n}%">${al && al < 100 ? `<em style="left:${al}%"></em>` : ''}<i style="width:${n}%"></i></span>${meta ? `<small class="lo ${x.tipo === 'emdia' ? 'bom' : ''}">${meta}</small>` : ''}</div>`;
 }
 function frente() {
   const pl = plano(), l = liv(pl.livro), b = ondeEsta(l, pes('bruno', pl.livro)), f = ondeEsta(l, pes('fran', pl.livro));
-  if (b == null || f == null || !(b + f)) return ''; if (b === f) return b === l.paginas ? 'Vocês terminaram juntos.' : 'Vocês estão na mesma página.';
+  const cb = comecou('bruno', pl.livro), cf = comecou('fran', pl.livro);
+  if (!cb && !cf) { const x = noPlano(pl, l, {}, 'bruno'); return x.alvo ? 'Para terminar no prazo, hoje vão até a página ' + x.alvo + '.' : ''; }
+  if (!cb || !cf || !b || !f) return ''; if (b === f) return b === l.paginas ? 'Vocês terminaram juntos.' : 'Vocês estão na mesma página.';
   return (b > f ? 'Bruno' : 'Fran') + ' está ' + pag(Math.abs(b - f)) + ' à frente.';
 }
 function cartaoPlano() {

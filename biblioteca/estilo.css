@@ -156,3 +156,4 @@ h1,h2,h3,h4,p{margin:0}h1,h2,h3,.tit,.semcapa b,.marca,.num,.rel{font-family:Lit
 .ov-x{margin:14px 0 0;padding:14px 16px;border-radius:14px;background:#ffffff12;line-height:1.4}.ov-x:empty{display:none}.ov-x b,.ov-x span{display:block}
 .ov-j{margin-left:auto;margin-right:-10px}
 body.janela .ov header,body.janela .ov-c,body.janela #toast{display:none}body.janela .ov{padding:0;max-width:none}body.janela #ouvir{overflow:hidden;background:#000}body.janela .ov-v{position:fixed;inset:0;max-height:none;min-height:0;aspect-ratio:auto;border-radius:0}
+.plano .linha .lo{flex:1 1 100%;color:var(--suave);font-size:14px;line-height:1.35}.plano .linha .bar+.lo{margin-top:9px}.plano .linha .lo.bom{font-weight:600}

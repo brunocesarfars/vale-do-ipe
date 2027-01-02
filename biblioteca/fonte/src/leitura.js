@@ -41,6 +41,8 @@ export function noPlano(pl, liv, m, p, hoje) {
   if ((m || {}).status === 'lido') return { tipo: 'terminou', pag: t };
   if (!t || pag == null) return { tipo: 'sem' };
   const falta = t - pag;
+  // Quem começa depois divide o livro pelos dias que restam, sem dever os dias anteriores.
+  const base = ((pl.de || {})[p]) || 0; if (!base && m && m.inicio > pl.ini && m.inicio <= pl.fim) pl = Object.assign({}, pl, { ini: m.inicio > hoje ? hoje : m.inicio });
   if (hoje < pl.ini) return { tipo: 'antes', pag, porDia: Math.ceil(falta / (entre(pl.ini, pl.fim) + 1)) };
   if (hoje > pl.fim) return { tipo: 'passou', pag, falta };
   const de = Math.min(t, ((pl.de || {})[p]) || 0), n = entre(pl.ini, pl.fim) + 1, i = entre(pl.ini, hoje) + 1, alvo = de + Math.ceil((t - de) * i / n);
