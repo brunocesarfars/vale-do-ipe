@@ -35,14 +35,14 @@ try:
     cf,Fr=cel('F');liga(Fr,'fran');Fr.wait_for_timeout(900)
     ok('Fran vê o progresso do Bruno','25%' in Fr.inner_text('[data-v=l05][data-a=abre]'));ok('sem rolagem horizontal na lista',larg(Fr) and larg(B))
     # Fran termina livro, Bruno vê placar
-    toca(Fr,'[data-v=l02][data-a=abre]');toca(Fr,'[data-a=st][data-v=lido]');toca(Fr,'[data-a=nota5][data-v="5"]');Fr.fill('#resenha','SEGREDO final');Fr.press('#resenha','Tab');Fr.fill('#ntexto','NOTA150');Fr.fill('#npag','150');toca(Fr,'[data-a=addnota]')
-    B.wait_for_timeout(1500);ok('placar do Bruno mostra Fran 1 de 24','Fran 1 de 24 lidos' in B.inner_text('.meta').replace('\n',' '));ok('lido ✓ aparece','lido ✓' in B.inner_text('[data-v=l02][data-a=abre]'))
+    toca(Fr,'[data-v=l02][data-a=abre]');toca(Fr,'[data-a=lpoe]');toca(Fr,'[data-a=st][data-v=lido]');toca(Fr,'[data-a=nota5][data-v="5"]');Fr.fill('#resenha','SEGREDO final');Fr.press('#resenha','Tab');Fr.fill('#ntexto','NOTA150');Fr.fill('#npag','150');toca(Fr,'[data-a=addnota]')
+    B.wait_for_timeout(1500);ok('placar do Bruno mostra a lista da Fran','Fran 1 de 1 lidos' in B.inner_text('.meta').replace('\n',' '));ok('lido ✓ aparece','lido ✓' in B.inner_text('[data-v=l02][data-a=abre]'))
     toca(B,'[data-v=l02][data-a=abre]');t=B.inner_text('.fc-corpo');arm=B.evaluate('JSON.stringify(localStorage)')
     ok('Bruno não recebe resenha nem nota (nem na memória do celular)','SEGREDO' not in t+arm and 'NOTA150' not in t+arm and 'Abre para você' in t and '1 mensagem' in t);B.screenshot(path='/tmp/s_trava.png')
     B.fill('#pagina','149');B.press('#pagina','Enter');B.wait_for_timeout(700);ok('na página 149 segue travada','NOTA150' not in B.inner_text('.fc-corpo'))
     B.fill('#pagina','150');B.press('#pagina','Enter');B.wait_for_timeout(1000);ok('na página 150 a nota abre','NOTA150' in B.inner_text('.fc-corpo') and 'SEGREDO' not in B.inner_text('.fc-corpo'))
     toca(B,'[data-a=st][data-v=lido]');B.wait_for_timeout(1000);ok('terminou, a resenha abre','SEGREDO' in B.inner_text('.fc-corpo'));ok('ficha sem rolagem horizontal',larg(B))
-    toca(B,'[data-a=fecha]');ok('placar do Bruno muda','Bruno 1 de 24 lidos' in B.inner_text('.meta').replace('\n',' '))
+    toca(B,'[data-a=fecha]');ok('placar do Bruno muda','Bruno lista ainda vazia' in B.inner_text('.meta').replace('\n',' '))
     # grupos
     toca(B,'.grupo header [data-a=renomeia]');B.fill('#rn','Nossos três');toca(B,'[data-a=srn]');Fr.wait_for_timeout(900);toca(Fr,'[data-a=fecha]');ok('grupo renomeado pelo lápis aparece na Fran','Nossos três' in Fr.inner_text('main'))
     toca(B,'[data-a=grupos]');B.fill('#ns-g3','Piper');toca(B,'[data-a=ns][data-v=g3]');B.wait_for_timeout(300);B.screenshot(path='/tmp/s_grupos.png');ok('tela de grupos sem rolagem horizontal',larg(B));toca(B,'[data-a=fecha]')

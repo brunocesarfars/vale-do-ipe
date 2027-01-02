@@ -130,8 +130,16 @@ export const leva = (c, v) => prazo(set(R(c), v), 90000);
 export const traz = c => prazo(get(R(c)), 90000).then(s => s.val());
 function ouve(c, f, q) {
   if (escutas[c]) return;
-  escutas[c] = onValue(q || R(c), s => f(s.val()), () => { delete escutas[c]; });
+  escutas[c] = onValue(q || R(c), s => { N.recebi = Date.now(); delete caidas[c]; f(s.val()); }, () => {
+    // O banco encerrou esta escuta (login vencido, por exemplo). Sem religar, o aparelho pararia de receber novidades até ser reaberto.
+    delete escutas[c]; if (/^(notas|resenhas)\//.test(c) && c.split('/')[1] !== N.eu) return;
+    const n = caidas[c] = (caidas[c] || 0) + 1; setTimeout(async () => { if (!uid || !N.membro || escutas[c]) return; await renova(); ouve(c, f, q); }, Math.min(60000, 1500 * 2 ** n));
+  });
 }
+const caidas = {};
+const renova = async () => { try { if (auth && auth.currentUser) await auth.currentUser.getIdToken(true); } catch (e) {} };
+/** Refaz a conexão e pede tudo de novo. Depois de um tempo em segundo plano, a conexão antiga costuma estar morta sem avisar. */
+export function atualiza() { if (!db || !N.membro || !uid) return; goOffline(db); goOnline(db); escuta(); sobe(); }
 let tRe;
 const chegou = c => v => {
   if (v == null) poe(base, c, null); else poe(base, c, v);
@@ -196,6 +204,7 @@ async function sobe() {
       Object.keys(f.u).forEach(c => poe(base, c, f.u[c]));
       N.fila = N.fila.filter(x => x.id !== f.id);
     } catch (e) {
+      if (/permission/i.test(e.code || e.message) && (f.neg || 0) < 2) { f.neg = (f.neg || 0) + 1; salvaFila(); await renova(); await new Promise(r => setTimeout(r, __TESTE__ ? 50 : 2000 * f.neg)); continue; }
       if (/permission/i.test(e.code || e.message)) { N.fila = N.fila.filter(x => x.id !== f.id); avisa('O banco recusou uma alteração e ela foi desfeita.'); }
       else break;
     }
@@ -204,3 +213,4 @@ async function sobe() {
   subindo = false; libera();
 }
 if (typeof addEventListener === 'function') { addEventListener('online', () => { if (db) { goOffline(db); goOnline(db); } sobe(); }); setInterval(sobe, 30000); }
+if (typeof document !== 'undefined') { let saiuEm = 0; document.addEventListener('visibilitychange', () => { if (document.hidden) saiuEm = Date.now(); else if (saiuEm && Date.now() - saiuEm > 15000) atualiza(); }); }

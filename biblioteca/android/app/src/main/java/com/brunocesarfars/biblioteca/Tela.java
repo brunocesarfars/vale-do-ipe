@@ -91,7 +91,7 @@ public class Tela extends Activity {
         if (escolha != null) escolha.onReceiveValue(null);
         escolha = c; ocupado = true;
         String[] t = p.getAcceptTypes(); if (t != null && t.length > 0 && t[0].startsWith("image/")) { try { pegaFoto(); return true; } catch (Exception e) { } }
-        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), ESCOLHER); } catch (Exception e) { escolha = null; return false; }
+        try { startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, p.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE), ESCOLHER); } catch (Exception e) { escolha = null; return false; }
         return true;
       }
     });
@@ -155,7 +155,7 @@ public class Tela extends Activity {
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (!caiu) web.saveState(b); }
   /* A versão nova entra quando a pessoa sai do aplicativo, nunca com livro ou formulário aberto. */
   private final Runnable trocaVersao = () -> { if (livre && !ocupado && Atualiza.sozinho(this)) Atualiza.instala(getApplicationContext()); };
-  @Override protected void onStop() { super.onStop(); if (web != null) web.onPause(); relogio.postDelayed(trocaVersao, 2500); }
+  @Override protected void onStop() { super.onStop(); if (web != null && !segue) web.onPause(); relogio.postDelayed(trocaVersao, 2500); }
   @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); relogio.removeCallbacks(trocaVersao); }
   void avisaVersao() { runOnUiThread(() -> { if (web != null && !isDestroyed()) web.evaluateJavascript("window.__versao&&__versao()", null); }); }
   void confirmaInstalacao() { runOnUiThread(() -> { Intent i = Atualiza.confirma; if (i == null) return; ocupado = true; try { startActivity(i); } catch (Exception e) { Atualiza.muda("erro"); } }); }
@@ -168,15 +168,18 @@ public class Tela extends Activity {
   }
 
   @Override protected void onResume() { super.onResume(); atual = this; ocupado = false; Vigia.visto(this); try { getSystemService(android.app.NotificationManager.class).cancel(1); } catch (Exception e) { } avisaVersao(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
-  @Override protected void onPause() { atual = null; Vigia.visto(this); if (!tocando && !naJanela()) web.onPause(); super.onPause(); }
-  @Override protected void onDestroy() { if (viva == this) viva = null; try { unregisterReceiver(controles); } catch (Exception e) { } relogio.removeCallbacksAndMessages(null); if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
+  @Override protected void onPause() { atual = null; Vigia.visto(this); if (!tocando && !naJanela() && !segue) web.onPause(); super.onPause(); }
+  @Override protected void onDestroy() { if (viva == this) { viva = null; Toca.muda(this, ""); } try { unregisterReceiver(controles); } catch (Exception e) { } relogio.removeCallbacksAndMessages(null); if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
 
   /* Janelinha flutuante do audiobook: o vídeo segue à vista por cima dos outros aplicativos. */
-  private static final String CONTROLE = "com.brunocesarfars.biblioteca.CONTROLE";
+  static final String CONTROLE = "com.brunocesarfars.biblioteca.CONTROLE";
   private boolean tocando;
   private final android.content.BroadcastReceiver controles = new android.content.BroadcastReceiver() {
-    @Override public void onReceive(android.content.Context c, Intent i) { String q = i.getStringExtra("q"); if (web != null && q != null) web.evaluateJavascript("window.__controle&&__controle(" + JSONObject.quote(q) + ")", null); }
+    @Override public void onReceive(android.content.Context c, Intent i) { String q = i.getStringExtra("q"); if (q != null) controla(q); }
   };
+  /** O arquivo do aparelho continua tocando com o aplicativo fora da tela; o YouTube, não. */
+  private volatile boolean segue;
+  static void controla(String q) { Tela t = viva; if (t != null) t.runOnUiThread(() -> { if (t.web != null && !t.isDestroyed()) t.web.evaluateJavascript("window.__controle&&__controle(" + JSONObject.quote(q) + ")", null); }); }
   private void ouveControles() { android.content.IntentFilter f = new android.content.IntentFilter(CONTROLE); if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(controles, f, RECEIVER_NOT_EXPORTED); else registerReceiver(controles, f, getPackageName() + ".CONTROLE", null); }
   private boolean temJanela() { return getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE); }
   private boolean naJanela() { return isInPictureInPictureMode(); }
@@ -269,6 +272,8 @@ public class Tela extends Activity {
     @JavascriptInterface public String linkRecebido() { String t = linkRecebido; linkRecebido = null; return t == null ? "" : t; }
     /** Diz se o audiobook está tocando: só então minimizar vira janelinha. */
     @JavascriptInterface public void janelinha(boolean toca) { runOnUiThread(() -> { if (tocando != toca) { tocando = toca; arruma(); } }); }
+    /** Situação do audiobook para a notificação e o rádio do carro; vazio encerra. */
+    @JavascriptInterface public void tocador(String json) { runOnUiThread(() -> { if (isDestroyed()) return; try { JSONObject o = json.isEmpty() ? null : new JSONObject(json); segue = o != null && o.optBoolean("segue") && o.optBoolean("toca"); } catch (Exception e) { segue = false; } Toca.muda(getApplicationContext(), json); }); }
     @JavascriptInterface public void flutua() { runOnUiThread(() -> { if (!Tela.this.flutua()) responde("janela", null, "sem janela"); }); }
     /** Tela quase apagada enquanto o audiobook toca. */
     @JavascriptInterface public void brilho(boolean escuro) { runOnUiThread(() -> { android.view.WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = escuro ? 0.01f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE; getWindow().setAttributes(p); }); }
@@ -384,7 +389,9 @@ public class Tela extends Activity {
 
   @Override protected void onActivityResult(int p, int r, Intent d) {
     super.onActivityResult(p, r, d);
-    if (p == ESCOLHER) { android.webkit.ValueCallback<Uri[]> c = escolha; escolha = null; Uri u = d != null ? d.getData() : null; if (u == null && fotoNova != null && new java.io.File(getCacheDir(), "foto/nova.jpg").length() > 0) u = fotoNova; fotoNova = null; if (c != null) c.onReceiveValue(r == RESULT_OK && u != null ? new Uri[] { u } : null); return; }
+    if (p == ESCOLHER) { android.webkit.ValueCallback<Uri[]> c = escolha; escolha = null;
+      if (r == RESULT_OK && d != null && d.getClipData() != null && d.getClipData().getItemCount() > 1) { Uri[] v = new Uri[d.getClipData().getItemCount()]; for (int i = 0; i < v.length; i++) v[i] = d.getClipData().getItemAt(i).getUri(); fotoNova = null; if (c != null) c.onReceiveValue(v); return; }
+      Uri u = d != null ? d.getData() : null; if (u == null && fotoNova != null && new java.io.File(getCacheDir(), "foto/nova.jpg").length() > 0) u = fotoNova; fotoNova = null; if (c != null) c.onReceiveValue(r == RESULT_OK && u != null ? new Uri[] { u } : null); return; }
     if (p != SALVAR) return;
     String t = aSalvar; aSalvar = null;
     if (r != RESULT_OK || d == null || d.getData() == null || t == null) return;

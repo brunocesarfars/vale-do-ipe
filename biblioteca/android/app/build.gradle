@@ -6,8 +6,8 @@ android {
     applicationId 'com.brunocesarfars.biblioteca'
     minSdk 26
     targetSdk 34
-    versionCode 8 + (project.hasProperty('maisUma') ? 1 : 0)
-    versionName '2.5'
+    versionCode 9 + (project.hasProperty('maisUma') ? 1 : 0)
+    versionName '2.6'
   }
   // O pacote sai sem assinatura. A chave e o convite da lista ficam fora deste repositório, que é público.
   buildTypes { release { minifyEnabled false } }
