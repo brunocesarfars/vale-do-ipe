@@ -11,7 +11,7 @@ export function leLink(t) {
 }
 export const endereco = (a, i, s) => 'https://www.youtube.com/' + (a.v ? 'watch?v=' + a.v + (a.l ? '&list=' + a.l : '') + (s ? '&t=' + Math.floor(s) + 's' : '') : 'playlist?list=' + a.l);
 export const tempo = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = String(s % 60).padStart(2, '0'); return h ? h + ':' + String(m).padStart(2, '0') + ':' + x : m + ':' + x; };
-export const ERROS = { 2: 'Este link do YouTube não está certo.', 5: 'O YouTube não conseguiu tocar este vídeo aqui.', 100: 'Este vídeo saiu do ar ou é particular.', 101: 'O dono deste vídeo só deixa tocar no YouTube.', 150: 'O dono deste vídeo só deixa tocar no YouTube.', 153: 'O YouTube não aceitou tocar dentro do aplicativo.' };
+export const ERROS = { 2: 'Este link do YouTube não está certo.', 5: 'O YouTube não conseguiu tocar este vídeo aqui.', 100: 'Este vídeo saiu do ar ou é particular.', 101: 'O YouTube não libera este vídeo fora do site dele.', 150: 'O YouTube não libera este vídeo fora do site dele.', 153: 'O YouTube não aceitou tocar dentro do aplicativo.' };
 let api = null;
 export const player = () => window.YT && window.YT.Player ? Promise.resolve(window.YT) : api || (api = new Promise((ok, no) => {
   const s = document.createElement('script'), t = setTimeout(() => falha(), 20000), falha = () => { clearTimeout(t); api = null; s.remove(); no(new Error('O audiobook precisa de internet. Confira a conexão e tente de novo.')); };
