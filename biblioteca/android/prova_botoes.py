@@ -47,6 +47,7 @@ const d=await new Promise(o=>{const r=indexedDB.open('biblioteca-audios',1);r.on
 const K='biblioteca.v1.base',s=JSON.parse(localStorage.getItem(K));s.casa.livros.l05.audio={arq:'z1',titulo:'teste.wav',n:1};window.addEventListener('pagehide',()=>localStorage.setItem(K,JSON.stringify(s)));localStorage.setItem(K,JSON.stringify(s));setTimeout(()=>location.reload(),300);return 'posto'})()"""
 mid=lambda:sh("dumpsys media_session | grep -A14 'Biblioteca com.brunoces' | grep -iE 'state=|description' | head -3")
 pt=lambda:js("document.querySelector('#ova')?.textContent+' '+document.visibilityState+' '+document.querySelector('#ovtoca')?.ariaLabel")
+for q in('.nav [data-v=estante]','[data-a=abre][data-v=l05]','[data-a=st][data-v=lendo]','.fc-topo [data-a=fecha]'): tenta(q,lambda:toca(q));time.sleep(1.5)
 tenta('ARQUIVO DE AUDIO',lambda:js(poe));time.sleep(9);tenta('estante',lambda:toca('.nav [data-v=estante]'));time.sleep(1);tenta('livro',lambda:toca('[data-a=abre][data-v=l05]'));time.sleep(1);tenta('ouve',lambda:toca('#folha [data-a=ouve]'));time.sleep(5);foto('a1-arquivo');tenta('TOCANDO ARQUIVO',pt);diz('SESSAO',mid())
 
 def passo(n,f):
