@@ -438,7 +438,7 @@ let tRot, quadroAnt = '', vigiaAnt = '';
 function rotina() { clearTimeout(tRot); tRot = setTimeout(() => { if (!N.eu) return;
   const c = pega('pref/' + N.eu + '/capsula'), a = capsula(N.eu); if (capsulaAberta(c) && a && !a.texto) { const u = {}; u['casa/capsula/' + N.eu + '/texto'] = c.texto; grava(u); }
   const t = conquistas(N.S, N.eu).filter(x => x.tem), v = lsv('selos'); if (!v) lsv('selos', Object.fromEntries(t.map(x => [x.id, 1]).concat([['ok', 1]]))); else { const n = t.filter(x => !v[x.id]); if (n.length && !ler) { n.forEach(x => { v[x.id] = 1; }); lsv('selos', v); if (!v.novo) toast('Conquista nova: ' + n.map(x => x.nome).join(', ') + '.', 5000); } }
-  mandaQuadro(); vigia(); }, 900); }
+  acertaTotais(); mandaQuadro(); vigia(); }, 900); }
 function mandaQuadro(ja) {
   if (!temAviso || !N.eu) return; const c = crono(), pl = plano(), id = (c && c.l) || lendoDe(N.eu)[0] || (pl && pl.livro) || fila()[0], l = id && liv(id), o = { eu: N.eu, titulo: l ? l.titulo : '', autor: l ? l.autor : '', capa: l && /^https:/.test(l.capa || '') ? l.capa : '', p: {} };
   ['bruno', 'fran'].forEach(p => { const n = l ? porcento(l, pes(p, id)) : 0; o.p[p] = { nome: NOMES[p], pct: n || 0, foto: (perfil(p).foto || '').split(',')[1] || '' }; }); const t = JSON.stringify(o); if (t === quadroAnt && !ja) return; quadroAnt = t; try { nativo.quadro(t); } catch (e) {}
@@ -793,10 +793,26 @@ async function recebe(file, id) {
     const c = porOrdem(livros()).map(i => ({ i, n: Math.max(parecenca(d.titulo + ' ' + d.autor, liv(i)), parecenca(d.titulo, liv(i)), d.isbn && liv(i).isbn === d.isbn ? 2 : 0) })).sort((a, b) => b.n - a.n)[0]; { const i = c && c.n > .72 ? c.i : ''; abre('qual', { file, d, melhor: i, achei: i }); };
   } catch (e) { toast(e.claro || /internet/.test(e.message) ? e.message : 'Não consegui ler este arquivo.', 7000); }
 }
+/* ---------- total de páginas: quem lê em PDF conta pelas páginas do PDF ---------- */
+/* O total é um só para os dois. Quando muda, cada um acerta a própria marcação e as próprias notas no seu aparelho. */
+function usaTotalDoPdf(id, n, u) {
+  const l = liv(id), de = l.paginas || null, c = 'casa/livros/' + id + '/', p = plano(); if (!n || de === n) return false; u[c + 'paginas'] = n; u[c + 'fontePaginas'] = 'arquivo PDF'; if (!de) return true;
+  u[c + 'troca'] = { de, para: n, em: Date.now() }; if (p && p.livro === id && p.de) ['bruno', 'fran'].forEach(q => { if (p.de[q]) u['casa/plano/de/' + q] = Math.round(p.de[q] * n / de); }); return true;
+}
+function acertaTotais() {
+  if (ler || !N.eu) return; const eu = N.eu;
+  Object.keys(ARQ).forEach(id => { const l = liv(id), a = ARQ[id]; if (!l || !a || a.tipo !== 'pdf' || !a.paginas || l.paginas === a.paginas || /^(digitado|arquivo PDF)$/.test(l.fontePaginas || '')) return; const u = {}; if (usaTotalDoPdf(id, a.paginas, u)) grava(u, { livro: id, txt: 'ajustou o total para as ' + a.paginas + ' páginas do PDF' }); });
+  Object.keys(livros()).forEach(id => {
+    const t = liv(id).troca, m = pes(eu, id); if (!t || m.acerto === t.em) return; const u = {}, b = 'pessoal/' + eu + '/' + id + '/', k = x => Math.max(1, Math.min(t.para, Math.round(x * t.para / t.de)));
+    if (m.pagina) { const g = lugarDe(id), pg = g && g.n === t.para && g.p ? g.p : k(m.pagina); u[b + 'pagina'] = pg; if (m.status !== 'lido') u[b + 'pct'] = Math.round(pg / t.para * 100); }
+    ['notas', 'notasIdx'].forEach(r => { const x = pega(r + '/' + eu + '/' + id) || {}; Object.keys(x).forEach(n => { if (x[n] && x[n].pagina && (x[n].ts || 0) < t.em) u[r + '/' + eu + '/' + id + '/' + n + '/pagina'] = k(x[n].pagina); }); });
+    if (Object.keys(u).length) { u[b + 'acerto'] = t.em; grava(u); }
+  });
+}
 async function guardaArq(id, file, d) {
   try { await guardaArquivo(id, file, { tipo: d.tipo, paginas: d.paginas || null }); } catch (e) { return toast(/quota/i.test(e.name + e.message) ? 'Falta espaço no celular para guardar este livro.' : 'Não consegui guardar o arquivo. Tente de novo.', 6000); }
-  lsv('lugar.' + id, null); const u = {}, l = liv(id); if (!l.paginas && d.paginas) { u['casa/livros/' + id + '/paginas'] = d.paginas; u['casa/livros/' + id + '/fontePaginas'] = 'arquivo PDF'; } if (!l.isbn && d.isbn) u['casa/livros/' + id + '/isbn'] = d.isbn; if (pes(N.eu, id).formato !== 'ebook') u['pessoal/' + N.eu + '/' + id + '/formato'] = 'ebook'; if (Object.keys(u).length) grava(u);
-  gira(); abre('livro', { id }); toast('Livro guardado. Já dá para abrir.'); if (!l.capa) completa(id).then(() => mexeu(true));
+  lsv('lugar.' + id, null); const u = {}, l = liv(id); const ant = l.paginas, mudou_ = d.tipo === 'pdf' && usaTotalDoPdf(id, d.paginas, u); if (!l.isbn && d.isbn) u['casa/livros/' + id + '/isbn'] = d.isbn; if (pes(N.eu, id).formato !== 'ebook') u['pessoal/' + N.eu + '/' + id + '/formato'] = 'ebook'; if (Object.keys(u).length) grava(u);
+  gira(); acertaTotais(); abre('livro', { id }); toast(mudou_ && ant ? 'Livro guardado. O total passou de ' + ant + ' para ' + d.paginas + ' páginas, como no PDF.' : 'Livro guardado. Já dá para abrir.', 5000); if (!l.capa) completa(id).then(() => mexeu(true));
 }
 function citaLeitor(id, texto, cfi, o, cor) { const l = liv(id), pg = converte(l, o), k = novoId('n'), base = pg ? { pagina: pg } : { pct: Math.max(1, Math.round(o.f * 100)) }, u = {}; u['notas/' + N.eu + '/' + id + '/' + k] = Object.assign({ texto, tipo: 'citacao', ts: Date.now() }, cfi ? { lugar: cfi } : {}, cor ? { cor } : {}, base); u['notasIdx/' + N.eu + '/' + id + '/' + k] = Object.assign({ ts: Date.now() }, base); grava(u, { livro: id, txt: 'guardou uma citação' }); toast(cor ? 'Guardado como “' + CORES[cor][0] + '” na conversa do livro.' : 'Citação guardada na conversa do livro.'); }
 function trechos(id) { const o = outro(N.eu), ix = pega('notasIdx/' + o + '/' + id) || {}, m = pes(N.eu, id), r = []; [N.eu, o].forEach(p => { const n = pega('notas/' + p + '/' + id) || {}; Object.keys(n).forEach(k => { if (n[k] && n[k].lugar && (p === N.eu || ix[k] && chegouLa(m, ix[k]))) r.push({ cfi: n[k].lugar, texto: n[k].texto, cor: n[k].cor, eu: p === N.eu, quem: NOMES[p] }); }); }); return r; }
