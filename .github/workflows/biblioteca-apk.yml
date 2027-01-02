@@ -1,7 +1,7 @@
 name: APK da Biblioteca
 on:
   workflow_dispatch:
-    inputs: { roteiro: { type: choice, options: [prova.py, prova_youtube.py], default: prova.py } }
+    inputs: { roteiro: { type: choice, options: [prova.py, prova_youtube.py, prova_botoes.py], default: prova.py } }
   push:
     branches: [main]
     paths: ['biblioteca/android/**', '.github/workflows/biblioteca-apk.yml']

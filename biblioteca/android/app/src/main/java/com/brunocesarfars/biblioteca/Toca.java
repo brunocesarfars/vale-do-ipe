@@ -52,6 +52,7 @@ public class Toca extends Service {
     trava = getSystemService(PowerManager.class).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "biblioteca:audio"); trava.setReferenceCounted(false);
     sessao = new MediaSession(this, "Biblioteca");
     sessao.setCallback(new MediaSession.Callback() {
+      @Override public boolean onMediaButtonEvent(Intent i) { android.util.Log.i("Biblioteca", "botao de midia " + i.getParcelableExtra(Intent.EXTRA_KEY_EVENT)); return super.onMediaButtonEvent(i); }
       @Override public void onPlay() { Tela.controla("play"); }
       @Override public void onPause() { Tela.controla("pausa"); }
       @Override public void onStop() { Tela.controla("pausa"); }
