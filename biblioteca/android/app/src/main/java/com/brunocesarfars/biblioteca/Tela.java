@@ -80,7 +80,7 @@ public class Tela extends Activity {
     if ((getApplicationInfo().flags & android.content.pm.ApplicationInfo.FLAG_DEBUGGABLE) != 0) WebView.setWebContentsDebuggingEnabled(true);
     web = new WebView(this);
     web.setBackgroundColor(getColor(R.color.papel));
-    WebSettings s = web.getSettings();
+    WebSettings s = web.getSettings(); s.setMediaPlaybackRequiresUserGesture(false);
     s.setJavaScriptEnabled(true); s.setDomStorageEnabled(true); s.setAllowFileAccess(false); s.setAllowContentAccess(false);
     agente = s.getUserAgentString().replace("; wv", "").replaceFirst("Version/\\S+ ", "");
     web.setOverScrollMode(android.view.View.OVER_SCROLL_NEVER); web.setVerticalScrollBarEnabled(false); web.setHorizontalScrollBarEnabled(false);
@@ -105,7 +105,8 @@ public class Tela extends Activity {
       }
       @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
         // As páginas do ebook são endereços blob criados pela própria Biblioteca, dentro de um quadro sem scripts.
-        if (!r.isForMainFrame() && (!r.hasGesture() || "blob".equals(r.getUrl().getScheme()))) return false;
+        // O player do YouTube também vive num quadro; o resto com toque abre fora.
+        if (!r.isForMainFrame() && (!r.hasGesture() || "blob".equals(r.getUrl().getScheme()) || doYoutube(r.getUrl()))) return false;
         Uri u = r.getUrl();
         if (u.toString().startsWith(BASE)) return false;
         if ("https".equals(u.getScheme())) try { ocupado = true; startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
@@ -136,15 +137,18 @@ public class Tela extends Activity {
   }
   @Override public void onRequestPermissionsResult(int p, String[] n, int[] r) { super.onRequestPermissionsResult(p, n, r); if (pedeAviso != null) { responde(pedeAviso, getSystemService(android.app.NotificationManager.class).areNotificationsEnabled() ? "sim" : "nao", null); pedeAviso = null; } }
 
+  private static boolean doYoutube(Uri u) { String h = u.getHost(), p = u.getPath(); return "https".equals(u.getScheme()) && h != null && p != null && (h.equals("www.youtube.com") || h.equals("www.youtube-nocookie.com")) && p.startsWith("/embed"); }
+  private String linkRecebido;
   private void guardaRecebido(Intent i) {
     if (i == null) return;
+    String t = Intent.ACTION_SEND.equals(i.getAction()) && !i.hasExtra(Intent.EXTRA_STREAM) ? i.getStringExtra(Intent.EXTRA_TEXT) : null; if (t != null) { linkRecebido = t.length() > 2000 ? t.substring(0, 2000) : t; return; }
     Uri u = Intent.ACTION_VIEW.equals(i.getAction()) ? i.getData() : Intent.ACTION_SEND.equals(i.getAction()) ? (Uri) i.getParcelableExtra(Intent.EXTRA_STREAM) : null;
     if (u == null || !"content".equals(u.getScheme()) || (getPackageName() + ".").equals(u.getAuthority())) return;
     String n = null;
     try (android.database.Cursor c = getContentResolver().query(u, new String[] { android.provider.OpenableColumns.DISPLAY_NAME }, null, null, null)) { if (c != null && c.moveToFirst()) n = c.getString(0); } catch (Exception e) { }
     nomeRecebido = n == null ? "livro" : n; recebido = u;
   }
-  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); guardaRecebido(i); if (recebido != null && web != null) web.evaluateJavascript("window.__chegou&&__chegou()", null); }
+  @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); guardaRecebido(i); if ((recebido != null || linkRecebido != null) && web != null) web.evaluateJavascript("window.__chegou&&__chegou()", null); }
 
   private void volta() { if (!caiu && web.canGoBack()) web.goBack(); else finish(); }
   @Override public void onBackPressed() { volta(); }
@@ -238,6 +242,9 @@ public class Tela extends Activity {
     }
 
     /** Nome e endereço do arquivo que outro aplicativo mandou abrir; vale uma vez. */
+    @JavascriptInterface public String linkRecebido() { String t = linkRecebido; linkRecebido = null; return t == null ? "" : t; }
+    /** Tela quase apagada enquanto o audiobook toca. */
+    @JavascriptInterface public void brilho(boolean escuro) { runOnUiThread(() -> { android.view.WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = escuro ? 0.01f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE; getWindow().setAttributes(p); }); }
     @JavascriptInterface public String recebido() {
       String n = nomeRecebido; if (recebido == null || n == null) return ""; nomeRecebido = null;
       return "{\"nome\":" + JSONObject.quote(n) + ",\"url\":" + JSONObject.quote(RECEBIDO + "?" + System.currentTimeMillis()) + "}";
