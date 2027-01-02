@@ -70,7 +70,7 @@ public class Tela extends Activity {
     super.onCreate(b);
     quadro = new FrameLayout(this);
     setContentView(quadro);
-    viva = this; convite(this);
+    viva = this; convite(this); ouveControles();
     if (b == null) guardaRecebido(getIntent());
     cria(b);
     if (android.os.Build.VERSION.SDK_INT >= 33) getOnBackInvokedDispatcher().registerOnBackInvokedCallback(0, this::volta);
@@ -109,7 +109,7 @@ public class Tela extends Activity {
         if (!r.isForMainFrame() && (!r.hasGesture() || "blob".equals(r.getUrl().getScheme()) || doYoutube(r.getUrl()))) return false;
         Uri u = r.getUrl();
         if (u.toString().startsWith(BASE)) return false;
-        if ("https".equals(u.getScheme())) try { ocupado = true; startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
+        if ("https".equals(u.getScheme())) try { ocupado = true; tocando = false; arruma(); startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception e) { }
         return true;
       }
       @Override public void onPageStarted(WebView v, String u, android.graphics.Bitmap i) { if (u.startsWith(BASE)) caiu = false; }
@@ -155,8 +155,8 @@ public class Tela extends Activity {
   @Override protected void onSaveInstanceState(Bundle b) { super.onSaveInstanceState(b); if (!caiu) web.saveState(b); }
   /* A versão nova entra quando a pessoa sai do aplicativo, nunca com livro ou formulário aberto. */
   private final Runnable trocaVersao = () -> { if (livre && !ocupado && Atualiza.sozinho(this)) Atualiza.instala(getApplicationContext()); };
-  @Override protected void onStop() { super.onStop(); relogio.postDelayed(trocaVersao, 2500); }
-  @Override protected void onStart() { super.onStart(); relogio.removeCallbacks(trocaVersao); }
+  @Override protected void onStop() { super.onStop(); if (web != null) web.onPause(); relogio.postDelayed(trocaVersao, 2500); }
+  @Override protected void onStart() { super.onStart(); if (web != null) web.onResume(); relogio.removeCallbacks(trocaVersao); }
   void avisaVersao() { runOnUiThread(() -> { if (web != null && !isDestroyed()) web.evaluateJavascript("window.__versao&&__versao()", null); }); }
   void confirmaInstalacao() { runOnUiThread(() -> { Intent i = Atualiza.confirma; if (i == null) return; ocupado = true; try { startActivity(i); } catch (Exception e) { Atualiza.muda("erro"); } }); }
 
@@ -168,8 +168,32 @@ public class Tela extends Activity {
   }
 
   @Override protected void onResume() { super.onResume(); atual = this; ocupado = false; Vigia.visto(this); try { getSystemService(android.app.NotificationManager.class).cancel(1); } catch (Exception e) { } avisaVersao(); web.onResume(); if (caiu) { caiu = false; web.loadUrl(BASE); } }
-  @Override protected void onPause() { atual = null; Vigia.visto(this); web.onPause(); super.onPause(); }
-  @Override protected void onDestroy() { if (viva == this) viva = null; relogio.removeCallbacksAndMessages(null); if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
+  @Override protected void onPause() { atual = null; Vigia.visto(this); if (!tocando && !naJanela()) web.onPause(); super.onPause(); }
+  @Override protected void onDestroy() { if (viva == this) viva = null; try { unregisterReceiver(controles); } catch (Exception e) { } relogio.removeCallbacksAndMessages(null); if (voz != null) voz.shutdown(); fundo.shutdownNow(); quadro.removeAllViews(); web.destroy(); super.onDestroy(); }
+
+  /* Janelinha flutuante do audiobook: o vídeo segue à vista por cima dos outros aplicativos. */
+  private static final String CONTROLE = "com.brunocesarfars.biblioteca.CONTROLE";
+  private boolean tocando;
+  private final android.content.BroadcastReceiver controles = new android.content.BroadcastReceiver() {
+    @Override public void onReceive(android.content.Context c, Intent i) { String q = i.getStringExtra("q"); if (web != null && q != null) web.evaluateJavascript("window.__controle&&__controle(" + JSONObject.quote(q) + ")", null); }
+  };
+  private void ouveControles() { android.content.IntentFilter f = new android.content.IntentFilter(CONTROLE); if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(controles, f, RECEIVER_NOT_EXPORTED); else registerReceiver(controles, f, getPackageName() + ".CONTROLE", null); }
+  private boolean temJanela() { return getPackageManager().hasSystemFeature(android.content.pm.PackageManager.FEATURE_PICTURE_IN_PICTURE); }
+  private boolean naJanela() { return isInPictureInPictureMode(); }
+  private android.app.RemoteAction botao(int n, int icone, String nome, String q) {
+    android.app.PendingIntent p = android.app.PendingIntent.getBroadcast(this, n, new Intent(CONTROLE).setPackage(getPackageName()).putExtra("q", q), android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE);
+    return new android.app.RemoteAction(android.graphics.drawable.Icon.createWithResource(this, icone), nome, nome, p);
+  }
+  private android.app.PictureInPictureParams janela() {
+    android.app.PictureInPictureParams.Builder b = new android.app.PictureInPictureParams.Builder().setAspectRatio(new android.util.Rational(16, 9)).setActions(java.util.Arrays.asList(
+      botao(21, android.R.drawable.ic_media_rew, "Voltar 15 segundos", "volta"), botao(22, tocando ? android.R.drawable.ic_media_pause : android.R.drawable.ic_media_play, tocando ? "Pausar" : "Tocar", "toca"), botao(23, android.R.drawable.ic_media_ff, "Avançar 30 segundos", "vai")));
+    if (android.os.Build.VERSION.SDK_INT >= 31) b.setAutoEnterEnabled(tocando).setSeamlessResizeEnabled(true);
+    return b.build();
+  }
+  private void arruma() { if (temJanela()) try { setPictureInPictureParams(janela()); } catch (Exception e) { } }
+  private boolean flutua() { try { return temJanela() && enterPictureInPictureMode(janela()); } catch (Exception e) { return false; } }
+  @Override protected void onUserLeaveHint() { super.onUserLeaveHint(); if (tocando && !ocupado && android.os.Build.VERSION.SDK_INT < 31) flutua(); }
+  @Override public void onPictureInPictureModeChanged(boolean sim, android.content.res.Configuration c) { super.onPictureInPictureModeChanged(sim, c); if (web != null) web.evaluateJavascript("window.__janela&&__janela(" + sim + ")", null); }
 
   private void responde(String id, String valor, String erro) {
     runOnUiThread(() -> {
@@ -243,6 +267,9 @@ public class Tela extends Activity {
 
     /** Nome e endereço do arquivo que outro aplicativo mandou abrir; vale uma vez. */
     @JavascriptInterface public String linkRecebido() { String t = linkRecebido; linkRecebido = null; return t == null ? "" : t; }
+    /** Diz se o audiobook está tocando: só então minimizar vira janelinha. */
+    @JavascriptInterface public void janelinha(boolean toca) { runOnUiThread(() -> { if (tocando != toca) { tocando = toca; arruma(); } }); }
+    @JavascriptInterface public void flutua() { runOnUiThread(() -> { if (!Tela.this.flutua()) responde("janela", null, "sem janela"); }); }
     /** Tela quase apagada enquanto o audiobook toca. */
     @JavascriptInterface public void brilho(boolean escuro) { runOnUiThread(() -> { android.view.WindowManager.LayoutParams p = getWindow().getAttributes(); p.screenBrightness = escuro ? 0.01f : android.view.WindowManager.LayoutParams.BRIGHTNESS_OVERRIDE_NONE; getWindow().setAttributes(p); }); }
     @JavascriptInterface public String recebido() {
